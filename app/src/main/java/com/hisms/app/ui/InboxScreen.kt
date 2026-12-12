@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
@@ -315,7 +316,7 @@ fun InboxScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(24.dp),
                     placeholder = { Text("جستجو در همه‌ی پیام‌ها") },
@@ -499,6 +500,22 @@ fun InboxScreen(
                             ) {
                                 Box {
                                     ContactAvatar(conv.displayName, photos[phoneKey(conv.address)], sizeDp = 52)
+                                    if (conv.threadId in selected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.Check,
+                                                contentDescription = "انتخاب شده",
+                                                tint = Color.White,
+                                                modifier = Modifier.fillMaxSize().padding(3.dp)
+                                            )
+                                        }
+                                    }
                                     if (conv.unreadCount > 0) {
                                         Box(
                                             modifier = Modifier

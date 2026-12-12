@@ -231,7 +231,7 @@ fun ConversationRow(
         ) {
             if (selected) SelectMark() else ContactAvatar(conversation.displayName, photoUri)
             Spacer(Modifier.width(12.dp))
-            val rtlName = conversation.displayName.trim().firstOrNull()?.let { !(it in 'A'..'Z' || it in 'a'..'z') } ?: true
+            val rtlName = true
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = if (rtlName) Alignment.Start else Alignment.End
@@ -393,7 +393,7 @@ fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = fal
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp),
-        horizontalArrangement = if (outgoing) Arrangement.Start else Arrangement.End
+        horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start
     ) {
         Column(
             modifier = Modifier
