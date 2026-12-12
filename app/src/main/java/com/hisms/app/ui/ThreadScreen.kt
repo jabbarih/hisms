@@ -399,7 +399,6 @@ fun ThreadScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp),
             flingBehavior = tunedFling(appSettings.scrollSpeed(), appSettings.scrollFriction()),
             modifier = Modifier
                 .fillMaxSize()
@@ -417,7 +416,7 @@ fun ThreadScreen(
                     }
                 },
             reverseLayout = true,
-            contentPadding = PaddingValues(vertical = 8.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp)
         ) {
             items(rows, key = { if (it is SmsMessage) it.id else (it as DayMark).key }) { row ->
                 if (row is DayMark) {
@@ -700,8 +699,6 @@ fun ThreadScreen(
                 EmojiPanel(recent = recent, onPick = { e -> draft += e; appSettings.addRecentEmoji(e); recent = appSettings.recentEmojis() })
             }
         }
-        }
-        }
 
  else {
             Surface(
@@ -745,6 +742,9 @@ fun ThreadScreen(
                 }
             }
         }
+        }
+        }
+
     }
 
     actionMsg?.let { m ->
