@@ -396,11 +396,13 @@ fun ThreadScreen(
                 }
             }
         }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
             state = listState,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp),
             flingBehavior = tunedFling(appSettings.scrollSpeed(), appSettings.scrollFriction()),
             modifier = Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -497,6 +499,7 @@ fun ThreadScreen(
             }
         }
 
+        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         if (!selecting) {
             val hasPhonePermission = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.READ_PHONE_STATE
@@ -541,8 +544,7 @@ fun ThreadScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .shadow(4.dp, RoundedCornerShape(24.dp))
                     .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 OutlinedTextField(
@@ -632,6 +634,7 @@ fun ThreadScreen(
                     val text = draft.trim()
                     if (text.isNotEmpty()) {
                         onSend(text, chosenSim)
+                        playSendTone()
                             followBottom = true
                             scope.launch { listState.scrollToItem(0) }
                         draft = ""
@@ -651,8 +654,7 @@ fun ThreadScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -697,7 +699,11 @@ fun ThreadScreen(
             if (showEmoji) {
                 EmojiPanel(recent = recent, onPick = { e -> draft += e; appSettings.addRecentEmoji(e); recent = appSettings.recentEmojis() })
             }
-        } else {
+        }
+        }
+        }
+
+ else {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1140,5 +1146,15 @@ private fun PlusAction(icon: ImageVector, label: String, enabled: Boolean, onCli
             textAlign = TextAlign.Center,
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
         )
+    }
+}
+
+/** A short tone when a message is sent, like messaging apps do. */
+private fun playSendTone() {
+    try {
+        val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 45)
+        tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 120)
+    } catch (e: Exception) {
+        // no sound is fine
     }
 }
