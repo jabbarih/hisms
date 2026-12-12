@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import android.net.Uri
@@ -213,8 +216,14 @@ fun ThreadScreen(
     }
     var showDownBubble by remember { mutableStateOf(false) }
     val newestId = ordered.firstOrNull()?.id
+    var sentId by remember { mutableStateOf<Long?>(null) }
+    var lastNewest by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(newestId) {
         if (newestId == null) return@LaunchedEffect
+        if (lastNewest != null && newestId != lastNewest && ordered.firstOrNull()?.isIncoming == false) {
+            sentId = newestId
+        }
+        lastNewest = newestId
         if (followBottom) {
             listState.scrollToItem(0)
         } else {
@@ -483,7 +492,9 @@ fun ThreadScreen(
                     if (isPinnedMsg && !msg.isIncoming) pinMark()
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
-                            MessageBubble(msg, textScale, starred = msg.id in starred, highlight = highlight)
+                            SendEffect(animate = msg.id == sentId) {
+                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = highlight)
+                            }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {
                                     val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -520,7 +531,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            if (!followBottom && !inputFocused) {
+            if (!atBottomNow && !inputFocused) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1156,5 +1167,26 @@ private fun playSendTone() {
         tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 120)
     } catch (e: Exception) {
         // no sound is fine
+    }
+}
+
+/** Plays a short rise-and-fade when a message I sent is added. Older messages are not animated. */
+@Composable
+private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(animate) {
+        if (animate) progress.animateTo(1f, tween(380))
+    }
+    val p = progress.value
+    Box(
+        modifier = Modifier.graphicsLayer {
+            alpha = p
+            translationY = (1f - p) * 36.dp.toPx()
+            val scale = 0.85f + 0.15f * p
+            scaleX = scale
+            scaleY = scale
+        }
+    ) {
+        content()
     }
 }

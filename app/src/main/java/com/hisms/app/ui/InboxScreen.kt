@@ -290,6 +290,7 @@ fun InboxScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = if (collapsed) 12.dp else 16.dp, vertical = if (collapsed) 6.dp else 0.dp)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))
                 .then(
                     if (collapsed) Modifier
                         .clip(RoundedCornerShape(50))
