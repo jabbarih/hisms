@@ -1171,3 +1171,24 @@ private fun playSendTone(context: Context) {
         // no sound is fine
     }
 }
+
+/** Plays a short rise-and-fade when a message I sent is added. Older messages are not animated. */
+@Composable
+private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(animate) {
+        if (animate) progress.animateTo(1f, tween(380))
+    }
+    val p = progress.value
+    Box(
+        modifier = Modifier.graphicsLayer {
+            alpha = p
+            translationY = (1f - p) * 36.dp.toPx()
+            val scale = 0.85f + 0.15f * p
+            scaleX = scale
+            scaleY = scale
+        }
+    ) {
+        content()
+    }
+}
