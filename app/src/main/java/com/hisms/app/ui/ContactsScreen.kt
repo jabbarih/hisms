@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.setValue
@@ -43,7 +44,14 @@ fun ContactsScreen(
     quickTargets: List<ContactEntry> = emptyList()
 ) {
     // Alphabetical groups, each with its letter as a heading.
-    val groups = contacts
+    var typed by remember { mutableStateOf("") }
+    val query = typed.trim()
+    val typedDigits = query.filter { it.isDigit() }
+    val shown = if (query.isEmpty()) contacts else contacts.filter { c ->
+        c.name.contains(query, ignoreCase = true) ||
+            (typedDigits.isNotEmpty() && c.numbers.any { n -> n.filter { it.isDigit() }.contains(typedDigits) })
+    }
+    val groups = shown
         .sortedBy { it.name.lowercase() }
         .groupBy { it.name.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
 
@@ -55,7 +63,6 @@ fun ContactsScreen(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(Modifier.height(12.dp))
-        var typed by remember { mutableStateOf("") }
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },
@@ -69,7 +76,7 @@ fun ContactsScreen(
                     val number = typed.trim()
                     if (number.count { it.isDigit() } >= 5) onOpen(ContactEntry(number, listOf(number), null), number)
                 }) {
-                    Icon(Icons.Filled.Send, contentDescription = "گفتگو")
+                    Icon(Icons.Filled.Sms, contentDescription = "گفتگو")
                 }
             }
         )
