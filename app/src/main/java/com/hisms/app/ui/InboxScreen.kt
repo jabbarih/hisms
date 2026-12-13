@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Check
@@ -240,9 +241,14 @@ fun InboxScreen(
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = query.isNotBlank() || searchOpen) {
-        query = ""
-        searchOpen = false
+    PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->
+        try {
+            progress.collect { }
+            query = ""
+            searchOpen = false
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // the gesture was cancelled; the search stays open
+        }
     }
     var menuOpen by remember { mutableStateOf(false) }
     var showRemote by remember { mutableStateOf(false) }
@@ -425,7 +431,7 @@ fun InboxScreen(
                     MenuAction("تنظیمات", Icons.Filled.Settings) { menuOpen = false; onOpenSettings() }
                 }
             }
-            if (showChips && filter != InboxFilter.ARCHIVED && !collapsed) {
+            if (showChips && filter != InboxFilter.ARCHIVED) {
                 var editingChips by remember { mutableStateOf(false) }
                 val visibleFilters = chipOrderState
                     .map { InboxFilter.valueOf(it) }
