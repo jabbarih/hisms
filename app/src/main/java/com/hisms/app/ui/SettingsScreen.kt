@@ -142,32 +142,6 @@ fun SettingsScreen(
                 )
                 DefaultAppHeader(isDefault)
                 Spacer(Modifier.height(16.dp))
-                SectionLabel("حس اسکرول (آزمایشی)")
-                var scrollSpeedUi by remember { mutableStateOf(settings.scrollSpeed()) }
-                var scrollFrictionUi by remember { mutableStateOf(settings.scrollFriction()) }
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("شتاب کشیدن: ${"%.2f".format(scrollSpeedUi)}")
-                        Slider(
-                            value = scrollSpeedUi,
-                            onValueChange = {
-                                scrollSpeedUi = it
-                                settings.setScrollSpeed(it)
-                            },
-                            valueRange = 0.3f..2.5f
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("اصطکاک (بزرگ‌تر = زودتر می‌ایستد): ${"%.2f".format(scrollFrictionUi)}")
-                        Slider(
-                            value = scrollFrictionUi,
-                            onValueChange = {
-                                scrollFrictionUi = it
-                                settings.setScrollFriction(it)
-                            },
-                            valueRange = 0.3f..3f
-                        )
-                    }
-                }
 
                 SettingsCard {
                     NavRow(Icons.Filled.Palette, appearanceColor, "ظاهر", "حالت، رنگ، فونت و اندازه‌ی متن") { page = "appearance" }
@@ -564,28 +538,6 @@ fun SettingsScreen(
                     }
                 }
 
-                SectionLabel("نمایش وضعیت پیام‌های من")
-                var tickStyleUi by remember { mutableStateOf(settings.tickStyle()) }
-                SettingsCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(0 to "متنی", 1 to "یک تیک", 2 to "دو تیک").forEach { (style, label) ->
-                            TextButton(onClick = {
-                                tickStyleUi = style
-                                settings.setTickStyle(style)
-                            }) {
-                                Text(
-                                    label,
-                                    color = if (tickStyleUi == style) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
                 SectionLabel("کشیدن روی گفتگو")
                 var swipeOn by remember { mutableStateOf(settings.swipeEnabled()) }
                 SettingsCard {
@@ -718,6 +670,30 @@ fun SettingsScreen(
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }
+                SettingsCard {
+                    var twoTicks by remember { mutableStateOf(settings.tickStyle() == 2) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("نمایش با دو تیک", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "خاموش: متن «ارسال شد / تحویل داده شد» — روشن: ✓ و ✓✓",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = twoTicks,
+                            onCheckedChange = {
+                                twoTicks = it
+                                settings.setTickStyle(if (it) 2 else 0)
+                            }
+                        )
+                    }
+                }
+
                 SectionLabel("صفحه‌ی قفل")
                 SettingsCard {
                     SwitchRow(Icons.Filled.Lock, privacyColor, "نمایش متن پیام روی صفحه‌ی قفل", settings.lockScreenText) {

@@ -161,6 +161,7 @@ fun ContactsScreen(
             onValueChange = { typed = it },
             singleLine = true,
             label = { Text("شماره‌ی جدید") },
+            shape = RoundedCornerShape(24.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)

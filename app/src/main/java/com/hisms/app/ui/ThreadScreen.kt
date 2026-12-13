@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Call
@@ -244,13 +245,12 @@ fun ThreadScreen(
         if (inputFocused && followBottom) listState.scrollToItem(0)
     }
 
-    LaunchedEffect(scrollToId) {
+    LaunchedEffect(scrollToId, rows.size) {
         val id = scrollToId ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it is SmsMessage && it.id == id }
-        if (index >= 0) {
-            listState.animateScrollToItem(index)
-            flashId = id
-        }
+        if (index < 0) return@LaunchedEffect
+        listState.animateScrollToItem(index)
+        flashId = id
         onScrolled()
     }
     val pinned = remember(messages, pinnedMessageIds) {
@@ -378,7 +378,7 @@ fun ThreadScreen(
 
         LazyColumn(
             state = listState,
-            flingBehavior = tunedFling(appSettings.scrollSpeed(), appSettings.scrollFriction()),
+            flingBehavior = ScrollableDefaults.flingBehavior(),
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {

@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.draw.shadow
@@ -573,7 +574,7 @@ fun InboxScreen(
                 }
                 LazyColumn(
                     state = listState,
-                    flingBehavior = tunedFling(scrollSpeed, scrollFriction),
+                    flingBehavior = ScrollableDefaults.flingBehavior(),
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     items(visible.filter { it.threadId !in pinnedIds }, key = { it.threadId }) { conv ->
