@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -247,7 +249,7 @@ fun InboxScreen(
     LaunchedEffect(collapsed) {
         if (collapsed && query.isBlank()) searchOpen = false
     }
-    val showField = !collapsed || searchOpen || query.isNotBlank()
+    val showField = searchOpen || query.isNotBlank()
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
         if (selected.isEmpty()) {
@@ -317,11 +319,25 @@ fun InboxScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(8.dp, RoundedCornerShape(24.dp)),
                     singleLine = true,
                     shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+                    ),
                     placeholder = { Text("جستجو در همه‌ی پیام‌ها") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) }
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            query = ""
+                            searchOpen = false
+                        }) {
+                            Icon(Icons.Filled.Close, contentDescription = "بستن جستجو")
+                        }
+                    }
                 )
             }
             }
