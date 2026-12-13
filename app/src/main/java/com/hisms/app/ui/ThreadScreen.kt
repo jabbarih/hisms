@@ -1,5 +1,11 @@
 package com.hisms.app.ui
 
+import com.hisms.app.data.WallpaperStore
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -262,7 +268,22 @@ fun ThreadScreen(
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
-    Column(modifier = Modifier.fillMaxSize().background(wallpaperBrush(appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f))) {
+    val wallpaperFile = WallpaperStore.file(context)
+    val wallpaperBitmap = remember(wallpaperFile.lastModified()) {
+        if (wallpaperFile.exists()) {
+            BitmapFactory.decodeFile(wallpaperFile.absolutePath)?.asImageBitmap()
+        } else {
+            null
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(wallpaperBrush(appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f))
+            .let { m ->
+                if (wallpaperBitmap != null) m.paint(BitmapPainter(wallpaperBitmap), contentScale = ContentScale.Crop) else m
+            }
+    ) {
 
 
         pinned?.let { p ->

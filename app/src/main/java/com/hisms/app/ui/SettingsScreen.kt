@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import com.hisms.app.data.WallpaperStore
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import com.hisms.app.sms.OverlayCode
 import android.provider.Settings
 import androidx.compose.material.icons.filled.Close
@@ -544,6 +547,30 @@ fun SettingsScreen(
                                 settings.setSwipeEnabled(it)
                             }
                         )
+                    }
+                }
+
+                SectionLabel("عکس پس‌زمینه‌ی گفتگو")
+                val wallpaperContext = LocalContext.current
+                var wallpaperTick by remember { mutableStateOf(0) }
+                val pickWallpaper = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                    if (uri != null && WallpaperStore.importFrom(wallpaperContext, uri)) wallpaperTick++
+                }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            if (wallpaperTick >= 0 && WallpaperStore.file(wallpaperContext).exists()) "عکس انتخاب شده" else "هنوز عکسی انتخاب نشده",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { pickWallpaper.launch("image/*") }) { Text("انتخاب عکس") }
+                            TextButton(onClick = {
+                                WallpaperStore.remove(wallpaperContext)
+                                wallpaperTick++
+                            }) { Text("حذف عکس") }
+                        }
                     }
                 }
 
