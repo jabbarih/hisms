@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import com.hisms.app.sms.OverlayCode
+import android.provider.Settings
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
 import com.hisms.app.data.RemoteServer
@@ -479,6 +481,42 @@ fun SettingsScreen(
                                 Icon(Icons.Filled.Add, contentDescription = "افزودن")
                             }
                         }
+                    }
+                }
+
+                SectionLabel("کد روی برنامه‌های دیگر")
+                var overlayOn by remember { mutableStateOf(settings.overlayCodes()) }
+                val overlayContext = LocalContext.current
+                SettingsCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("کد بانک روی همه‌ی برنامه‌ها", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "وقتی کد بیاید، کادر کپی روی برنامه‌های دیگر ظاهر می‌شود",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = overlayOn,
+                            onCheckedChange = { on ->
+                                overlayOn = on
+                                settings.setOverlayCodes(on)
+                                if (on && !OverlayCode.canShow(overlayContext)) {
+                                    overlayContext.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:com.hisms.app")
+                                        )
+                                    )
+                                }
+                            }
+                        )
                     }
                 }
 

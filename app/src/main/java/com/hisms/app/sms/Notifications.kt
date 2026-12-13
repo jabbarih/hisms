@@ -41,6 +41,9 @@ object Notifications {
         subId: Int = -1
     ) {
         com.hisms.app.data.RemoteServer.notifyChanged()
+        if (code != null && settings.overlayCodes()) {
+            OverlayCode.show(context, code, title)
+        }
         if (code == null && ActiveChat.visible && ActiveChat.address != null &&
             com.hisms.app.data.phoneKey(ActiveChat.address!!) == com.hisms.app.data.phoneKey(address)) {
             return

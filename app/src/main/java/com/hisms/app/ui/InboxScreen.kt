@@ -238,7 +238,7 @@ fun InboxScreen(
 
     // Collapsed once the list has scrolled a bit: the title hides and the search field becomes an icon.
     val collapsed by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 }
+        derivedStateOf { false }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->

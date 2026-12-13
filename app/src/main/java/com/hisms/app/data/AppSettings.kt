@@ -155,6 +155,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean("swipe_enabled", on).apply()
     }
 
+    /** Show a bank code in a card above other apps. */
+    fun overlayCodes(): Boolean = prefs.getBoolean("overlay_codes", false)
+
+    fun setOverlayCodes(on: Boolean) {
+        prefs.edit().putBoolean("overlay_codes", on).apply()
+    }
+
     /** Saved order of the category chips (names). */
     fun chipOrder(): List<String> =
         prefs.getString("chip_order", "").orEmpty().split(",").filter { it.isNotBlank() }

@@ -263,66 +263,7 @@ fun ThreadScreen(
     val focusManager = LocalFocusManager.current
 
     Column(modifier = Modifier.fillMaxSize().background(wallpaperBrush(appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f))) {
-        if (!selecting) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت")
-                    }
-                    ContactAvatar(title, photoUri, sizeDp = 36)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        title,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenProfile)
-                    )
-                    if (canManage) {
-                        IconButton(onClick = onToggleArchive) {
-                            Icon(
-                                if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
-                                contentDescription = if (isArchived) "خروج از بایگانی" else "بایگانی"
-                            )
-                        }
-                        IconButton(onClick = onToggleBlock) {
-                            Icon(
-                                Icons.Filled.Block,
-                                contentDescription = if (isBlocked) "رفع مسدودی" else "مسدود کردن",
-                                tint = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f)),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { selection = emptySet() }) {
-                    Icon(Icons.Filled.Close, contentDescription = "لغو انتخاب")
-                }
-                Text(
-                    selection.size.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
+
 
         pinned?.let { p ->
             Card(
@@ -407,6 +348,68 @@ fun ThreadScreen(
             }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+            if (!selecting) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت")
+                        }
+                        ContactAvatar(title, photoUri, sizeDp = 36)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            title,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable(onClick = onOpenProfile)
+                        )
+                        if (canManage) {
+                            IconButton(onClick = onToggleArchive) {
+                                Icon(
+                                    if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                                    contentDescription = if (isArchived) "خروج از بایگانی" else "بایگانی"
+                                )
+                            }
+                            IconButton(onClick = onToggleBlock) {
+                                Icon(
+                                    Icons.Filled.Block,
+                                    contentDescription = if (isBlocked) "رفع مسدودی" else "مسدود کردن",
+                                    tint = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { selection = emptySet() }) {
+                        Icon(Icons.Filled.Close, contentDescription = "لغو انتخاب")
+                    }
+                    Text(
+                        selection.size.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            }
         LazyColumn(
             state = listState,
             flingBehavior = tunedFling(appSettings.scrollSpeed(), appSettings.scrollFriction()),
@@ -426,7 +429,7 @@ fun ThreadScreen(
                     }
                 },
             reverseLayout = true,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp)
+            contentPadding = PaddingValues(top = 84.dp, bottom = 170.dp)
         ) {
             items(rows, key = { if (it is SmsMessage) it.id else (it as DayMark).key }) { row ->
                 if (row is DayMark) {
