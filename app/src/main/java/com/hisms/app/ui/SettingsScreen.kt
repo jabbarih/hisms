@@ -564,6 +564,28 @@ fun SettingsScreen(
                     }
                 }
 
+                SectionLabel("نمایش وضعیت پیام‌های من")
+                var tickStyleUi by remember { mutableStateOf(settings.tickStyle()) }
+                SettingsCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(0 to "متنی", 1 to "یک تیک", 2 to "دو تیک").forEach { (style, label) ->
+                            TextButton(onClick = {
+                                tickStyleUi = style
+                                settings.setTickStyle(style)
+                            }) {
+                                Text(
+                                    label,
+                                    color = if (tickStyleUi == style) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
                 SectionLabel("کشیدن روی گفتگو")
                 var swipeOn by remember { mutableStateOf(settings.swipeEnabled()) }
                 SettingsCard {

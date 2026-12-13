@@ -162,6 +162,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean("overlay_codes", on).apply()
     }
 
+    /** How the state of my messages is shown: 0 = text, 1 = one tick, 2 = two ticks. */
+    fun tickStyle(): Int = prefs.getInt("tick_style", 0)
+
+    fun setTickStyle(style: Int) {
+        prefs.edit().putInt("tick_style", style).apply()
+    }
+
     /** Saved order of the category chips (names). */
     fun chipOrder(): List<String> =
         prefs.getString("chip_order", "").orEmpty().split(",").filter { it.isNotBlank() }

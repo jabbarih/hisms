@@ -463,7 +463,7 @@ fun ThreadScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
                             SendEffect(animate = msg.id == sentId) {
-                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight)
+                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle())
                             }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {

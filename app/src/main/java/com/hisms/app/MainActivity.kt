@@ -300,6 +300,8 @@ private fun AppContent(
     var route by remember { mutableStateOf<Route>(Route.Inbox) }
     var pendingScrollId by remember { mutableStateOf<Long?>(null) }
     var pendingQuery by remember { mutableStateOf("") }
+    var inboxQuery by rememberSaveable { mutableStateOf("") }
+    var inboxSearchOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDraft by remember { mutableStateOf("") }
     // A shared text goes to the contact list first, so the user picks the recipient.
     LaunchedEffect(ShareInbox.text) {
@@ -565,6 +567,12 @@ private fun AppContent(
                                     settings.draft(c.threadId.toString()).takeIf { it.isNotEmpty() }?.let { c.threadId to it }
                                 }.toMap(),
                                 scrollSpeed = settings.scrollSpeed(),
+                                initialQuery = inboxQuery,
+                                initialSearchOpen = inboxSearchOpen,
+                                onSearchChange = { q, open ->
+                                    inboxQuery = q
+                                    inboxSearchOpen = open
+                                },
                                 scrollFriction = settings.scrollFriction(),
                                 onSelectedChange = { selectedConvs = it },
                                 onOpenMessage = { threadId, messageId, query ->

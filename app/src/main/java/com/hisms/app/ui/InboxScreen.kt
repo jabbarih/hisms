@@ -169,6 +169,9 @@ fun InboxScreen(
     onChipOrderChange: (List<String>) -> Unit = {},
     badgeOn: Boolean = true,
     scrollSpeed: Float = 1f,
+    initialQuery: String = "",
+    initialSearchOpen: Boolean = false,
+    onSearchChange: (String, Boolean) -> Unit = { _, _ -> },
     drafts: Map<Long, String> = emptyMap(),
     leftHanded: Boolean = false,
     swipeOn: Boolean = true,
@@ -186,7 +189,7 @@ fun InboxScreen(
     onCopyCode: (String) -> Unit,
     onShareCode: (String) -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var filter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
     var chipOrderState by remember {
         mutableStateOf((chipOrder + InboxFilter.entries.map { it.name }).distinct())
@@ -240,7 +243,8 @@ fun InboxScreen(
     val collapsed by remember {
         derivedStateOf { false }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable(initialSearchOpen) { mutableStateOf(initialSearchOpen) }
+    LaunchedEffect(query, searchOpen) { onSearchChange(query, searchOpen) }
     PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->
         try {
             progress.collect { }
@@ -376,7 +380,7 @@ fun InboxScreen(
             if (results.isEmpty()) {
                 EmptyState("چیزی پیدا نشد")
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(results, key = { it.id }) { msg ->
                         val name = contactName(contacts, msg.address)
                         Row(
