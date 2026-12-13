@@ -535,14 +535,14 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            if (!atBottomNow && !inputFocused) {
+            if (!atBottomNow) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(end = 16.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    SmallFloatingActionButton(onClick = {
+                    SmallFloatingActionButton(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.95f), onClick = {
                         newCount = 0
                         followBottom = true
                         scope.launch { listState.animateScrollToItem(0) }
