@@ -36,7 +36,7 @@ class SmsReceiver : BroadcastReceiver() {
         context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
 
         val isOtp = Categorizer.categorize(body, address) == MessageCategory.OTP
-        val code = if (isOtp) Categorizer.extractOtp(body) else null
+        val code = Categorizer.extractOtp(body)
         val title = ContactsResolver(context).nameFor(address) ?: address
 
         if (!settings.isMuted(address)) {

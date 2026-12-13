@@ -35,7 +35,8 @@ object Categorizer {
     }
 
     fun extractOtp(body: String): String? {
-        // Digits next to / : . belong to dates, times or amounts, so they are skipped.
-        return Regex("""(?<![\d/:.,])\d{4,8}(?![\d/:.,])""").find(body)?.value
+        // The first 4-8 digit number after "کد", "رمز" or "code" is the code.
+        val pattern = Regex("(?:کد|رمز|code)[^0-9]{0,20}?([0-9]{4,8})", RegexOption.IGNORE_CASE)
+        return pattern.find(body)?.groupValues?.get(1)
     }
 }

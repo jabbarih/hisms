@@ -309,7 +309,8 @@ fun ThreadScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { selection = emptySet() }) {
@@ -644,7 +645,7 @@ fun ThreadScreen(
                     val text = draft.trim()
                     if (text.isNotEmpty()) {
                         onSend(text, chosenSim)
-                        playSendTone()
+                        playSendTone(context)
                             followBottom = true
                             scope.launch { listState.scrollToItem(0) }
                         draft = ""
@@ -1160,33 +1161,13 @@ private fun PlusAction(icon: ImageVector, label: String, enabled: Boolean, onCli
     }
 }
 
-/** A short tone when a message is sent, like messaging apps do. */
-private fun playSendTone() {
+/** Plays the sent sound once, then releases the player. */
+private fun playSendTone(context: Context) {
     try {
-        val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 45)
-        tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 120)
+        val player = android.media.MediaPlayer.create(context, com.hisms.app.R.raw.message_sent) ?: return
+        player.setOnCompletionListener { it.release() }
+        player.start()
     } catch (e: Exception) {
         // no sound is fine
-    }
-}
-
-/** Plays a short rise-and-fade when a message I sent is added. Older messages are not animated. */
-@Composable
-private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
-    val progress = remember { Animatable(if (animate) 0f else 1f) }
-    LaunchedEffect(animate) {
-        if (animate) progress.animateTo(1f, tween(380))
-    }
-    val p = progress.value
-    Box(
-        modifier = Modifier.graphicsLayer {
-            alpha = p
-            translationY = (1f - p) * 36.dp.toPx()
-            val scale = 0.85f + 0.15f * p
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
     }
 }

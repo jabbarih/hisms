@@ -142,6 +142,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.hisms.app.sms.ActiveChat.visible = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        com.hisms.app.sms.ActiveChat.visible = false
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readShare(intent)
@@ -491,6 +501,11 @@ private fun AppContent(
             refreshTick++
         }
     }
+                    LaunchedEffect(route, conversations.size) {
+                        com.hisms.app.sms.ActiveChat.address = (route as? Route.Thread)?.let { open ->
+                            conversations.firstOrNull { it.threadId == open.id }?.address
+                        }
+                    }
                     LaunchedEffect(route) {
                         val open = route as? Route.Thread ?: return@LaunchedEffect
                         val conv = conversations.firstOrNull { it.threadId == open.id } ?: return@LaunchedEffect

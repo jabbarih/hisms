@@ -41,6 +41,10 @@ object Notifications {
         subId: Int = -1
     ) {
         com.hisms.app.data.RemoteServer.notifyChanged()
+        if (code == null && ActiveChat.visible && ActiveChat.address != null &&
+            com.hisms.app.data.phoneKey(ActiveChat.address!!) == com.hisms.app.data.phoneKey(address)) {
+            return
+        }
         if (!settings.notificationsEnabled) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
@@ -114,4 +118,10 @@ object Notifications {
 
         NotificationManagerCompat.from(context).notify(notifId, builder.build())
     }
+}
+
+/** Which chat is open on the screen right now (and whether the app is visible). */
+object ActiveChat {
+    @Volatile var address: String? = null
+    @Volatile var visible: Boolean = false
 }
