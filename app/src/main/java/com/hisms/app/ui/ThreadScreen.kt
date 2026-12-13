@@ -154,6 +154,7 @@ fun ThreadScreen(
     draftKey: String = "",
     canReply: Boolean = true,
     address: String = "",
+    onCall: () -> Unit = {},
     onOpenContacts: () -> Unit = {},
     onScrolled: () -> Unit = {},
     messages: List<SmsMessage>,
@@ -718,7 +719,7 @@ fun ThreadScreen(
             }
         }
         }
-            Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+            Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))) {
             if (!selecting) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -745,18 +746,8 @@ fun ThreadScreen(
                                 .clickable(onClick = onOpenProfile)
                         )
                         if (canManage) {
-                            IconButton(onClick = onToggleArchive) {
-                                Icon(
-                                    if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
-                                    contentDescription = if (isArchived) "خروج از بایگانی" else "بایگانی"
-                                )
-                            }
-                            IconButton(onClick = onToggleBlock) {
-                                Icon(
-                                    Icons.Filled.Block,
-                                    contentDescription = if (isBlocked) "رفع مسدودی" else "مسدود کردن",
-                                    tint = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            IconButton(onClick = onCall) {
+                                Icon(Icons.Filled.Call, contentDescription = "تماس")
                             }
                         }
                     }
@@ -766,7 +757,7 @@ fun ThreadScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f)),
+                        ,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { selection = emptySet() }) {

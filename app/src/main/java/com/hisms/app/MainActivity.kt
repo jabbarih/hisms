@@ -767,6 +767,9 @@ private fun AppContent(
                                     initialDraft = pendingDraft,
                                     draftKey = threadId?.toString() ?: address.orEmpty(),
                                     address = address.orEmpty(),
+                                    onCall = {
+                                        remoteContext.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", address.orEmpty(), null)))
+                                    },
                                     canReply = address?.any { it.isLetter() }?.not() ?: true,
                                     onOpenContacts = { route = Route.Contacts },
                                     onScrolled = { pendingScrollId = null },

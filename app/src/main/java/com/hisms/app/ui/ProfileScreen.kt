@@ -115,7 +115,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ActionIcon(Icons.Filled.Call, "تماس", onCall)
             ActionIcon(Icons.Filled.Chat, "پیام", onMessage)
             ActionIcon(
                 if (hasContact) Icons.Filled.Person else Icons.Filled.PersonAdd,
