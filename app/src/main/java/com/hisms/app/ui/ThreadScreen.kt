@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Call
 import com.hisms.app.data.WallpaperStore
 import androidx.compose.ui.layout.ContentScale
@@ -267,6 +269,8 @@ fun ThreadScreen(
     var recent by remember { mutableStateOf(appSettings.recentEmojis()) }
     var infoMsg by remember { mutableStateOf<SmsMessage?>(null) }
     var actionMsg by remember { mutableStateOf<SmsMessage?>(null) }
+    var localSearch by remember { mutableStateOf(false) }
+    var localQuery by remember { mutableStateOf("") }
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
@@ -339,7 +343,7 @@ fun ThreadScreen(
                 flashId = id
             }
         }
-        if (matchIds.isNotEmpty()) {
+        if (false && matchIds.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -459,7 +463,7 @@ fun ThreadScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
                             SendEffect(animate = msg.id == sentId) {
-                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = highlight)
+                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight)
                             }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {
@@ -721,6 +725,15 @@ fun ThreadScreen(
         }
         }
             Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))) {
+                if (localSearch) {
+                    OutlinedTextField(
+                        value = localQuery,
+                        onValueChange = { localQuery = it },
+                        singleLine = true,
+                        placeholder = { Text("جستجو در این گفتگو") },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
             if (!selecting) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -746,6 +759,9 @@ fun ThreadScreen(
                                 .weight(1f)
                                 .clickable(onClick = onOpenProfile)
                         )
+                        IconButton(onClick = { localSearch = !localSearch }) {
+                            Icon(Icons.Filled.Search, contentDescription = "جستجو در این گفتگو")
+                        }
                         if (canManage) {
                             IconButton(onClick = onCall) {
                                 Icon(Icons.Filled.Call, contentDescription = "تماس")
@@ -1194,7 +1210,7 @@ private fun playSendTone(context: Context) {
 private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(animate) {
-        if (animate) progress.animateTo(1f, tween(380))
+        if (animate) progress.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
     }
     val p = progress.value
     Box(

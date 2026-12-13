@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import com.hisms.app.data.SystemBlocked
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
 import com.hisms.app.data.RemoteServer
@@ -136,6 +137,9 @@ object ShareInbox {
 class MainActivity : ComponentActivity() {
     private fun readShare(intent: Intent?) {
         intent?.getStringExtra("open_address")?.let { OpenRequest.address = it }
+        if (intent?.action == Intent.ACTION_SENDTO || intent?.action == Intent.ACTION_VIEW) {
+            intent.data?.schemeSpecificPart?.substringBefore("?")?.takeIf { it.isNotBlank() }?.let { OpenRequest.address = it }
+        }
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
             if (!shared.isNullOrBlank()) ShareInbox.text = shared
@@ -331,7 +335,7 @@ private fun AppContent(
     var archivedIds by remember { mutableStateOf(settings.archivedThreads()) }
     var pinnedIds by remember { mutableStateOf(settings.pinnedThreads()) }
     var pinnedMsgIds by remember { mutableStateOf(settings.pinnedMessages()) }
-    var blockedKeys by remember { mutableStateOf(settings.blockedKeys()) }
+    var blockedKeys by remember { mutableStateOf(settings.blockedKeys() + SystemBlocked.keys(remoteContext)) }
     var mutedKeys by remember { mutableStateOf(settings.mutedKeys()) }
     var selectedConvs by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var confirmDeleteIds by remember { mutableStateOf<Set<Long>?>(null) }
@@ -493,7 +497,15 @@ private fun AppContent(
     // The request waits until the conversations are loaded, then opens that chat.
     LaunchedEffect(OpenRequest.address, conversations.size) {
         val target = OpenRequest.address ?: return@LaunchedEffect
-        val conv = conversations.firstOrNull { phoneKey(it.address) == phoneKey(target) } ?: return@LaunchedEffect
+        val conv = conversations.firstOrNull { phoneKey(it.address) == phoneKey(target) }
+    if (conv == null) {
+        // no conversation yet with this number: open a new one
+        if (conversations.isNotEmpty()) {
+            OpenRequest.address = null
+            route = Route.Compose(target)
+        }
+        return@LaunchedEffect
+    }
         OpenRequest.address = null
         route = Route.Thread(conv.threadId)
         scope.launch {

@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import androidx.core.app.NotificationManagerCompat
+import android.os.Build
+import android.app.NotificationManager
 import com.hisms.app.data.WallpaperStore
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -520,6 +523,44 @@ fun SettingsScreen(
                                 }
                             }
                         )
+                    }
+                }
+
+                SectionLabel("وضعیت اعلان‌ها")
+                val notifStatusContext = LocalContext.current
+                val notifChannelId = "incoming_sms_v2"
+                val notifEnabled = NotificationManagerCompat.from(notifStatusContext).areNotificationsEnabled()
+                val notifChannel = if (Build.VERSION.SDK_INT >= 26) {
+                    notifStatusContext.getSystemService(NotificationManager::class.java)?.getNotificationChannel(notifChannelId)
+                } else null
+                val notifImportance = notifChannel?.importance ?: -1
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            if (notifEnabled) "اعلان‌های Hisms روشن‌اند" else "اعلان‌های Hisms خاموش‌اند",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            when {
+                                notifImportance == -1 -> "کانال پیام‌ها هنوز ساخته نشده؛ یک پیام دریافت کن"
+                                notifImportance >= NotificationManager.IMPORTANCE_HIGH -> "اهمیت کانال: بالا (پاپ‌آپ ممکن است)"
+                                else -> "اهمیت کانال پایین است؛ پاپ‌آپ نمی‌آید"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = {
+                            val intent = if (Build.VERSION.SDK_INT >= 26) {
+                                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, notifStatusContext.packageName)
+                                    .putExtra(Settings.EXTRA_CHANNEL_ID, notifChannelId)
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:" + notifStatusContext.packageName))
+                            }
+                            notifStatusContext.startActivity(intent)
+                        }) { Text("باز کردن تنظیمات اعلان") }
                     }
                 }
 
