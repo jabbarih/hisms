@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -303,8 +304,8 @@ fun InboxScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .padding(horizontal = if (collapsed) 12.dp else 16.dp, vertical = if (collapsed) 6.dp else 0.dp)
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))
                 .then(
                     if (collapsed) Modifier
                         .clip(RoundedCornerShape(50))
