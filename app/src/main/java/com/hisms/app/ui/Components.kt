@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
 import androidx.compose.ui.draw.shadow

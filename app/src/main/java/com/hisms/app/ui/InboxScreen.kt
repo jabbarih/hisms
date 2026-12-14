@@ -234,6 +234,7 @@ fun InboxScreen(
             .take(300)
     }
 
+    var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val unreadTotal = named.count { it.unreadCount > 0 }
     val visible = named
         .filter { conv ->
@@ -259,7 +260,6 @@ fun InboxScreen(
         derivedStateOf { false }
     }
     var searchOpen by rememberSaveable(initialSearchOpen) { mutableStateOf(initialSearchOpen) }
-    var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(query, searchOpen) { onSearchChange(query, searchOpen) }
     PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->
         try {
