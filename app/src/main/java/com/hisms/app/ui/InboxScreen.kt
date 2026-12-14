@@ -1,7 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.ui.draw.zIndex
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.res.painterResource
@@ -385,7 +385,7 @@ fun InboxScreen(
                 Image(
                     painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
                     contentDescription = "hi SMS",
-                    modifier = Modifier.zIndex(1f).requiredHeight(48.dp)
+                    modifier = Modifier.requiredHeight(48.dp)
                 )
             }
         }
