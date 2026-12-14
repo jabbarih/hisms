@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Menu
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.DisposableEffect
@@ -168,7 +169,7 @@ fun SettingsScreen(
 
             "appearance" -> {
                 PageHeader("ظاهر") { page = "main" }
-                    NavRow(Icons.AutoMirrored.Filled.List, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
+                    NavRow(Icons.Filled.Menu, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
 
                 SectionLabel("حالت نمایش")
                 SettingsCard {
