@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Star
 import com.hisms.app.ShareInbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.core.LinearEasing
@@ -281,7 +283,15 @@ fun ThreadScreen(
     var localSearch by remember { mutableStateOf(false) }
     var localQuery by remember { mutableStateOf("") }
     var pendingSend by remember { mutableStateOf(false) }
+    var starBurstId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(starBurstId) {
+        if (starBurstId != null) {
+            kotlinx.coroutines.delay(1000)
+            starBurstId = null
+        }
+    }
     val sendRing = remember { Animatable(0f) }
+    val ringColor = MaterialTheme.colorScheme.primary
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
@@ -474,7 +484,9 @@ fun ThreadScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
                             SendEffect(animate = msg.id == sentId) {
-                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle())
+                                StarBurst(active = msg.id == starBurstId) {
+                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle())
+                                }
                             }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {
@@ -658,15 +670,19 @@ fun ThreadScreen(
                     }
                 }) {
                     if (pendingSend) {
-                        CircularProgressIndicator(
-                            progress = sendRing.value,
-                            modifier = Modifier.size(40.dp),
-                            strokeWidth = 3.dp
-                        )
+                        androidx.compose.foundation.Canvas(modifier = Modifier.size(40.dp)) {
+                            drawArc(
+                                color = ringColor,
+                                startAngle = -90f,
+                                sweepAngle = 360f * sendRing.value,
+                                useCenter = false,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+                            )
+                        }
                     }
                     Icon(
-                        Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "ارسال",
+                        if (pendingSend) Icons.Filled.Close else Icons.AutoMirrored.Filled.Send,
+                        contentDescription = if (pendingSend) "لغو ارسال" else "ارسال",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -839,6 +855,7 @@ fun ThreadScreen(
     actionMsg?.let { m ->
         MessageActionSheet(
             msg = m,
+            msg = m,
             starred = m.id in starred,
             onDismiss = { actionMsg = null },
             onSelect = {
@@ -852,6 +869,7 @@ fun ThreadScreen(
             onToggleStar = { on ->
                 appSettings.setStarred(m.threadId, m.id, on)
                 starred = appSettings.starredMessageIds()
+                if (on) starBurstId = m.id
                 actionMsg = null
             },
             onDetails = {
@@ -1090,6 +1108,7 @@ private fun shareText(context: Context, text: String) {
 @Composable
 private fun MessageActionSheet(
     msg: SmsMessage,
+    msg: SmsMessage,
     starred: Boolean,
     onDismiss: () -> Unit,
     onSelect: () -> Unit,
@@ -1103,7 +1122,19 @@ private fun MessageActionSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                SheetItem("مشاهده‌ی جزئیات", onDetails)
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    val statusNow = when {
+                        msg.failed -> "ارسال نشد"
+                        msg.isIncoming -> "-"
+                        msg.status == 0 -> "تحویل داده شد"
+                        else -> "ارسال شد"
+                    }
+                    InfoLine("زمان", "${formatDateSmart(msg.timestamp)} - ${formatTime(msg.timestamp)}")
+                    InfoLine("نوع", if (msg.isIncoming) "دریافتی" else "ارسال‌شده")
+                    InfoLine("شماره", ltrText(msg.address))
+                    if (msg.subId >= 0) InfoLine("شناسه‌ی سیم", msg.subId.toString())
+                    InfoLine("وضعیت", statusNow)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1111,8 +1142,6 @@ private fun MessageActionSheet(
                         .height(1.dp)
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
-                SheetItem("انتخاب متن", onSelect)
-                SheetItem(if (starred) "حذف ستاره" else "ستاره‌دار کردن") { onToggleStar(!starred) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1121,10 +1150,17 @@ private fun MessageActionSheet(
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
+                    SheetAction(Icons.Filled.Edit, "انتخاب متن", onSelect)
+                    SheetAction(Icons.Filled.Star, if (starred) "حذف ستاره" else "ستاره‌دار", { onToggleStar(!starred) })
                     SheetAction(Icons.Filled.ContentCopy, "کپی متن", onCopy)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
                     SheetAction(Icons.AutoMirrored.Filled.Send, "باز ارسال", onForward)
                     SheetAction(Icons.Filled.Share, "اشتراک", onShare)
                     SheetAction(Icons.Filled.Delete, "حذف", onDelete)
@@ -1274,5 +1310,39 @@ private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
         }
     ) {
         content()
+    }
+}
+
+/** Shows a star that turns and grows over the message for a moment, when the message is starred. */
+@Composable
+private fun StarBurst(active: Boolean, content: @Composable () -> Unit) {
+    val rotation = remember { Animatable(0f) }
+    val scale = remember { Animatable(0f) }
+    LaunchedEffect(active) {
+        if (active) {
+            rotation.snapTo(0f)
+            scale.snapTo(0f)
+            launch { rotation.animateTo(360f, tween(900, easing = FastOutSlowInEasing)) }
+            scale.animateTo(1.2f, tween(350, easing = FastOutSlowInEasing))
+            scale.animateTo(0f, tween(550))
+        }
+    }
+    Box {
+        content()
+        if (active) {
+            Icon(
+                Icons.Filled.Star,
+                contentDescription = null,
+                tint = Color(0xFFFFC107),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(48.dp)
+                    .graphicsLayer {
+                        rotationZ = rotation.value
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
+            )
+        }
     }
 }

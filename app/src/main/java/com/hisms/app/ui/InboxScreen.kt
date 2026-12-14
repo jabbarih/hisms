@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.activity.compose.PredictiveBackHandler
@@ -355,6 +357,11 @@ fun InboxScreen(
             }
             }
             if (!showField) {
+                Image(
+                    painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
+                    contentDescription = "hi SMS",
+                    modifier = Modifier.height(30.dp)
+                )
                 IconButton(onClick = onOpenSearch) {
                     Icon(Icons.Filled.Search, contentDescription = "جستجو")
                 }
