@@ -855,7 +855,6 @@ fun ThreadScreen(
     actionMsg?.let { m ->
         MessageActionSheet(
             msg = m,
-            msg = m,
             starred = m.id in starred,
             onDismiss = { actionMsg = null },
             onSelect = {
@@ -1107,7 +1106,6 @@ private fun shareText(context: Context, text: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MessageActionSheet(
-    msg: SmsMessage,
     msg: SmsMessage,
     starred: Boolean,
     onDismiss: () -> Unit,
