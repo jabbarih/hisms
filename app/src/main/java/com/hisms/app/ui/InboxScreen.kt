@@ -183,6 +183,7 @@ fun InboxScreen(
     onSelectedChange: (Set<Long>) -> Unit,
     onOpenThread: (Long) -> Unit,
     onOpenMessage: (Long, Long, String) -> Unit = { threadId, _, _ -> onOpenThread(threadId) },
+    onOpenSearch: () -> Unit = {},
     onOpenArchive: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -260,7 +261,7 @@ fun InboxScreen(
     LaunchedEffect(collapsed) {
         if (collapsed && query.isBlank()) searchOpen = false
     }
-    val showField = searchOpen || query.isNotBlank()
+    val showField = false
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
         if (selected.isEmpty()) {
@@ -353,7 +354,7 @@ fun InboxScreen(
             }
             }
             if (!showField) {
-                IconButton(onClick = { searchOpen = true }) {
+                IconButton(onClick = onOpenSearch) {
                     Icon(Icons.Filled.Search, contentDescription = "جستجو")
                 }
             }
@@ -371,55 +372,7 @@ fun InboxScreen(
         }
         Spacer(Modifier.height(10.dp))
 
-        if (query.isNotBlank()) {
-            Text(
-                "${results.size} نتیجه",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-            if (results.isEmpty()) {
-                EmptyState("چیزی پیدا نشد")
-            } else {
-                LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 120.dp)) {
-                    items(results, key = { it.id }) { msg ->
-                        val name = contactName(contacts, msg.address)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenMessage(msg.threadId, msg.id, query) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Avatar(name, avatarColorFor(name), sizeDp = 40)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        name,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        formatDateSmart(msg.timestamp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    highlight(msg.body, query),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
+        run {
             if (showRemote) {
                 RemoteControlDialog(onDismiss = { showRemote = false })
             }

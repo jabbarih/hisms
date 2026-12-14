@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import com.hisms.app.ui.SearchScreen
 import com.hisms.app.data.SystemBlocked
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
@@ -179,6 +180,7 @@ private sealed interface Route {
     data object Settings : Route
     data object Blocked : Route
     data object Trash : Route
+    data object Search : Route
     data class Thread(val id: Long) : Route
     data class Compose(val address: String) : Route
     data class Profile(val address: String, val threadId: Long?) : Route
@@ -576,6 +578,7 @@ private fun AppContent(
                                 },
                                 scrollFriction = settings.scrollFriction(),
                                 onSelectedChange = { selectedConvs = it },
+                                onOpenSearch = { route = Route.Search },
                                 onOpenMessage = { threadId, messageId, query ->
                                     pendingScrollId = messageId
                                     pendingQuery = query
@@ -738,6 +741,22 @@ private fun AppContent(
                                 )
                             }
 
+                            is Route.Search -> {
+                                SearchScreen(
+                                    messages = messages,
+                                    conversations = conversations,
+                                    onBack = { route = Route.Inbox },
+                                    onOpenMessage = { threadId, messageId, query ->
+                                        pendingScrollId = messageId
+                                        pendingQuery = query
+                                        route = Route.Thread(threadId)
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repo.markThreadRead(threadId) }
+                                            refreshTick++
+                                        }
+                                    }
+                                )
+                            }
                             is Route.Thread, is Route.Compose -> {
                                 val threadId = (current as? Route.Thread)?.id
                                 val address = when (current) {
