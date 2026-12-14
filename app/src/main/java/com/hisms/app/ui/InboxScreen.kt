@@ -1,5 +1,9 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.draw.zIndex
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -329,6 +333,26 @@ fun InboxScreen(
                 )
                 Spacer(Modifier.width(8.dp))
             }
+            if (!showField) {
+                IconButton(onClick = onOpenSearch) {
+                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            Box {
+                IconButton(onClick = { menuOpen = !menuOpen }) {
+                    val menuTurn by animateFloatAsState(
+                        targetValue = if (menuOpen) 90f else 0f,
+                        animationSpec = tween(350),
+                        label = "menuTurn"
+                    )
+                    Icon(
+                        if (menuOpen) Icons.Filled.Close else Icons.Filled.Menu,
+                        contentDescription = "بیشتر",
+                        modifier = Modifier.graphicsLayer { rotationZ = menuTurn }
+                    )
+                }
+            }
             Box(modifier = Modifier.weight(1f)) {
             if (showField) {
                 OutlinedTextField(
@@ -356,26 +380,13 @@ fun InboxScreen(
                 )
             }
             }
-            if (!showField) {
+            // the logo is the last item, so it sits on the left; it is drawn larger than the bar without changing its height
+            Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
                 Image(
                     painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
                     contentDescription = "hi SMS",
-                    modifier = Modifier.height(30.dp)
+                    modifier = Modifier.zIndex(1f).requiredHeight(48.dp)
                 )
-                IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
-                }
-            }
-            Spacer(Modifier.width(4.dp))
-            Box {
-                IconButton(onClick = { menuOpen = !menuOpen }) {
-                    AnimatedContent(targetState = menuOpen, label = "menuIcon") { open ->
-                        Icon(
-                            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.MoreVert,
-                            contentDescription = "بیشتر"
-                        )
-                    }
-                }
             }
         }
         Spacer(Modifier.height(10.dp))

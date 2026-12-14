@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Menu
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -748,20 +750,19 @@ fun SettingsScreen(
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf(0 to "آنی", 3 to "۳ ثانیه", 5 to "۵ ثانیه", 10 to "۱۰ ثانیه").forEach { (secs, label) ->
-                                TextButton(onClick = {
-                                    sendDelayUi = secs
-                                    settings.setSendDelay(secs)
-                                }) {
-                                    Text(
-                                        label,
-                                        color = if (sendDelayUi == secs) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                FilterChip(
+                                    selected = sendDelayUi == secs,
+                                    onClick = {
+                                        sendDelayUi = secs
+                                        settings.setSendDelay(secs)
+                                    },
+                                    label = { Text(label) }
+                                )
                             }
                         }
                     }
                 }
+                Spacer(Modifier.height(12.dp))
                 SettingsCard {
                     var twoTicks by remember { mutableStateOf(settings.tickStyle() == 2) }
                     Row(
@@ -786,8 +787,9 @@ fun SettingsScreen(
                     }
                 }
 
+                Spacer(Modifier.height(12.dp))
                 SettingsCard {
-                    SwitchRow(Icons.Filled.Done, messagesColor, "گزارش تحویل پیام", settings.deliveryReports) {
+                    SwitchRow(Icons.Filled.DoneAll, messagesColor, "گزارش تحویل پیام", settings.deliveryReports) {
                         settings.deliveryReports = it
                     }
                 }
