@@ -745,6 +745,7 @@ private fun AppContent(
                                 SearchScreen(
                                     messages = messages,
                                     conversations = conversations,
+                                    contacts = contacts,
                                     onBack = { route = Route.Inbox },
                                     onOpenMessage = { threadId, messageId, query ->
                                         pendingScrollId = messageId

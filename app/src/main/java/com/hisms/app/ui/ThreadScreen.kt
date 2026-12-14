@@ -242,7 +242,7 @@ fun ThreadScreen(
         }
     }
     LaunchedEffect(inputFocused) {
-        if (inputFocused && followBottom) listState.scrollToItem(0)
+        if (inputFocused && followBottom && scrollToId == null) listState.scrollToItem(0)
     }
 
     LaunchedEffect(scrollToId, rows.size) {
@@ -499,7 +499,7 @@ fun ThreadScreen(
                 )
             }
             val expanded = canReply && (draft.isNotEmpty() || inputFocused || showPlus || showEmoji || expandAndFocus)
-            LaunchedEffect(expanded) { if (followBottom) listState.scrollToItem(0) }
+            LaunchedEffect(expanded) { if (followBottom && scrollToId == null) listState.scrollToItem(0) }
             LaunchedEffect(expandAndFocus) {
                 if (expandAndFocus) {
                     kotlinx.coroutines.delay(60)

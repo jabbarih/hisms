@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import com.hisms.app.data.contactName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,7 @@ import java.util.Locale
 fun SearchScreen(
     messages: List<SmsMessage>,
     conversations: List<Conversation>,
+    contacts: Map<String, String>,
     onBack: () -> Unit,
     onOpenMessage: (threadId: Long, messageId: Long, query: String) -> Unit
 ) {
@@ -58,7 +60,6 @@ fun SearchScreen(
     var filter by rememberSaveable { mutableStateOf(SearchEngine.Filter.ALL) }
     var period by rememberSaveable { mutableStateOf(SearchEngine.Period.ANY) }
 
-    val names = remember(conversations) { conversations.associate { it.threadId to it.displayName } }
     val hits = remember(messages, query, filter, period) {
         SearchEngine.run(messages, query, filter, period)
     }
@@ -145,7 +146,7 @@ fun SearchScreen(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                names[m.threadId] ?: m.address,
+                                contactName(contacts, m.address),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),

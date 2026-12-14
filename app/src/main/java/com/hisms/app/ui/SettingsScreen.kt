@@ -157,6 +157,7 @@ fun SettingsScreen(
                     RowDivider()
                     NavRow(Icons.AutoMirrored.Filled.Send, messagesColor, "پیام‌ها", "گزارش تحویل") { page = "messages" }
                     RowDivider()
+                    NavRow(Icons.Filled.Menu, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
                     NavRow(Icons.Filled.Lock, privacyColor, "حریم خصوصی", "مسدودها، صفحه‌ی قفل، کنترل از کامپیوتر") { page = "privacy" }
                     NavRow(Icons.Filled.Edit, messagesColor, "جملات آماده", "پیام‌های کوتاه برای ارسال سریع") { page = "phrases" }
                     NavRow(Icons.Filled.Check, privacyColor, "مجوزها", "دسترسی‌های لازم برای برنامه") { page = "permissions" }
@@ -169,7 +170,6 @@ fun SettingsScreen(
 
             "appearance" -> {
                 PageHeader("ظاهر") { page = "main" }
-                    NavRow(Icons.Filled.Menu, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
 
                 SectionLabel("حالت نمایش")
                 SettingsCard {
@@ -618,7 +618,7 @@ fun SettingsScreen(
             }
 
             "categories" -> {
-                PageHeader("دسته‌بندی‌ها") { page = "appearance" }
+                PageHeader("دسته‌بندی‌ها") { page = "main" }
                 SectionLabel("دسته‌بندی‌ها")
                 SettingsCard {
                     SwitchRow(Icons.Filled.FilterList, Color(0xFF3B82F6), "نوار دسته‌بندی بالای پیام‌ها", settings.showCategoryChips) {
@@ -876,7 +876,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .clickable {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/i-hamed/hisms/issues"))
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jabbarih/hisms/issues"))
                                 )
                             }
                             .padding(horizontal = 24.dp, vertical = 14.dp),
