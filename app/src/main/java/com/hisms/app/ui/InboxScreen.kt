@@ -396,7 +396,7 @@ fun InboxScreen(
             if (showRemote) {
                 RemoteControlDialog(onDismiss = { showRemote = false })
             }
-            AnimatedVisibility(visible = menuOpen) {
+            AnimatedVisibility(visible = menuOpen, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

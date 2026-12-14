@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import com.hisms.app.ui.easyRoute
 import com.hisms.app.ui.SearchScreen
 import com.hisms.app.data.SystemBlocked
 import androidx.compose.foundation.layout.PaddingValues
@@ -541,6 +542,7 @@ private fun AppContent(
                             clip = p > 0f
                             shape = RoundedCornerShape((28f * p).dp)
                         },
+                        transitionSpec = { easyRoute() },
                         label = "screen"
                     ) { current ->
                         when (current) {

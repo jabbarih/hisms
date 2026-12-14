@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import com.hisms.app.ShareInbox
@@ -524,7 +525,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            if (!atBottomNow) {
+            AnimatedVisibility(visible = !atBottomNow, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1305,7 +1306,7 @@ private fun playSendTone(context: Context) {
 private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(animate) {
-        if (animate) progress.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        if (animate) progress.animateTo(1f, tween(260, easing = EasyEase))
     }
     val p = progress.value
     Box(
