@@ -1,5 +1,12 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
@@ -55,6 +62,7 @@ fun ContactsScreen(
         .sortedBy { it.name.lowercase() }
         .groupBy { it.name.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
         Text(
             "مخاطبین",
@@ -63,24 +71,6 @@ fun ContactsScreen(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { typed = it },
-            singleLine = true,
-            label = { Text("شماره‌ی جدید") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            trailingIcon = {
-                IconButton(onClick = {
-                    val number = typed.trim()
-                    if (number.count { it.isDigit() } >= 5) onOpen(ContactEntry(number, listOf(number), null), number)
-                }) {
-                    Icon(Icons.Filled.Sms, contentDescription = "گفتگو")
-                }
-            }
-        )
-        Spacer(Modifier.height(8.dp))
         if (quickTargets.isNotEmpty()) {
             Text(
                 "پین‌شده‌ها",
@@ -125,6 +115,14 @@ fun ContactsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .drawBehind {
+                                    drawLine(
+                                        color = Color.Gray.copy(alpha = 0.25f),
+                                        start = Offset(size.width * 0.18f, size.height),
+                                        end = Offset(size.width, size.height),
+                                        strokeWidth = 1f
+                                    )
+                                }
                                 .clickable { onOpen(c, c.numbers.first()) }
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -134,7 +132,10 @@ fun ContactsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(6.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     c.numbers.forEach { number ->
                                         Text(
                                             ltrText(number),
@@ -152,6 +153,31 @@ fun ContactsScreen(
                     }
                 }
             }
+        }
+    }
+        Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { typed = it },
+            singleLine = true,
+            label = { Text("شماره‌ی جدید") },
+            shape = RoundedCornerShape(24.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            trailingIcon = {
+                IconButton(onClick = {
+                    val number = typed.trim()
+                    if (number.count { it.isDigit() } >= 5) onOpen(ContactEntry(number, listOf(number), null), number)
+                }) {
+                    Icon(Icons.Filled.Sms, contentDescription = "گفتگو")
+                }
+            }
+        )
         }
     }
 }

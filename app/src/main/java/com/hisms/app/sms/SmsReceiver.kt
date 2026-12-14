@@ -26,11 +26,14 @@ class SmsReceiver : BroadcastReceiver() {
         if (settings.isBlocked(address)) return
 
         // As the default SMS app we must store the message ourselves.
+        // If this conversation is open on the screen, the message is stored as read.
+        val chatOpen = ActiveChat.visible && ActiveChat.address != null &&
+            com.hisms.app.data.phoneKey(ActiveChat.address!!) == com.hisms.app.data.phoneKey(address)
         val values = ContentValues().apply {
             put(Telephony.Sms.ADDRESS, address)
             put(Telephony.Sms.BODY, body)
             put(Telephony.Sms.DATE, time)
-            put(Telephony.Sms.READ, 0)
+            put(Telephony.Sms.READ, if (chatOpen) 1 else 0)
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
         }
         context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)

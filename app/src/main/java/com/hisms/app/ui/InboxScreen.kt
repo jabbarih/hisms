@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.draw.shadow
@@ -169,6 +170,9 @@ fun InboxScreen(
     onChipOrderChange: (List<String>) -> Unit = {},
     badgeOn: Boolean = true,
     scrollSpeed: Float = 1f,
+    initialQuery: String = "",
+    initialSearchOpen: Boolean = false,
+    onSearchChange: (String, Boolean) -> Unit = { _, _ -> },
     drafts: Map<Long, String> = emptyMap(),
     leftHanded: Boolean = false,
     swipeOn: Boolean = true,
@@ -186,7 +190,7 @@ fun InboxScreen(
     onCopyCode: (String) -> Unit,
     onShareCode: (String) -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var filter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
     var chipOrderState by remember {
         mutableStateOf((chipOrder + InboxFilter.entries.map { it.name }).distinct())
@@ -211,7 +215,7 @@ fun InboxScreen(
     val results = remember(messages, query) {
         if (query.isBlank()) emptyList()
         else messages
-            .filter { it.body.contains(query, ignoreCase = true) }
+            .filter { normalizeFa(it.body).contains(normalizeFa(query), ignoreCase = true) }
             .sortedByDescending { it.timestamp }
             .take(300)
     }
@@ -240,7 +244,8 @@ fun InboxScreen(
     val collapsed by remember {
         derivedStateOf { false }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable(initialSearchOpen) { mutableStateOf(initialSearchOpen) }
+    LaunchedEffect(query, searchOpen) { onSearchChange(query, searchOpen) }
     PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->
         try {
             progress.collect { }
@@ -376,7 +381,7 @@ fun InboxScreen(
             if (results.isEmpty()) {
                 EmptyState("چیزی پیدا نشد")
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(results, key = { it.id }) { msg ->
                         val name = contactName(contacts, msg.address)
                         Row(
@@ -543,10 +548,17 @@ fun InboxScreen(
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
-                                                .size(14.dp)
+                                                .size(20.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
+                                                .background(MaterialTheme.colorScheme.primary),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                if (conv.unreadCount > 9) "9+" else conv.unreadCount.toString(),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
                                     }
                                 }
                                 Spacer(Modifier.height(4.dp))
@@ -562,7 +574,7 @@ fun InboxScreen(
                 }
                 LazyColumn(
                     state = listState,
-                    flingBehavior = tunedFling(scrollSpeed, scrollFriction),
+                    flingBehavior = ScrollableDefaults.flingBehavior(),
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     items(visible.filter { it.threadId !in pinnedIds }, key = { it.threadId }) { conv ->
@@ -720,3 +732,7 @@ private fun RemoteControlDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
 }
+
+/** Makes Persian text comparable: Arabic ي and ك become ی and ک, and zero-width joiners are removed. */
+private fun normalizeFa(text: String): String =
+    text.replace('ي', 'ی').replace('ك', 'ک').replace("\u200c", "")

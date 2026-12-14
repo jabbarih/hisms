@@ -385,7 +385,7 @@ fun OtpCard(
 }
 
 @Composable
-fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = false, highlight: String = "") {
+fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = false, highlight: String = "", tickStyle: Int = 0) {
     val context = LocalContext.current
     val outgoing = !message.isIncoming
     val textColor = if (outgoing) Color.White else MaterialTheme.colorScheme.onSurface
@@ -417,6 +417,8 @@ fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = fal
                 Text(
                     when {
                         message.failed -> "ارسال نشد"
+                        tickStyle == 1 -> "✓"
+                        tickStyle == 2 -> if (message.status == 0) "✓✓" else "✓"
                         message.status == 0 -> "تحویل داده شد"
                         else -> "ارسال شد"
                     },

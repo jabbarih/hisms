@@ -90,7 +90,7 @@ object RemoteServer {
     fun start(context: Context) {
         if (running) return
         appContext = context.applicationContext
-        val socket = ServerSocket(PORT)
+        val socket = ServerSocket(PORT, 50, localIp()?.let { java.net.InetAddress.getByName(it) })
         server = socket
         pairingCode = newCode()
         running = true
@@ -183,6 +183,9 @@ object RemoteServer {
         }
     }
 
+    private var wrongCodes = 0
+    private var lockedUntil = 0L
+
     private fun route(method: String, path: String, query: Map<String, String>, body: String, ip: String, authed: Boolean): Response {
         if (path == "/pair" && method == "GET") return Response("200 OK", "text/html", loginPage())
         if (path == "/pair") {
@@ -190,13 +193,23 @@ object RemoteServer {
             return when {
                 connectedIp != null && connectedIp != ip ->
                     Response("409 Conflict", "text/plain", "یک کامپیوتر دیگر متصل است")
+                System.currentTimeMillis() < lockedUntil ->
+                    Response("429 Too Many Requests", "text/plain", "چند بار کد اشتباه وارد شد؛ کمی صبر کنید")
                 code.isNotEmpty() && code == pairingCode -> {
+                    wrongCodes = 0
                     connectedIp = ip
                     token = newToken()
                     updateRemoteNotification()
                     Response("200 OK", "text/html", page(), setCookie = "hisms=$token; Path=/; HttpOnly")
                 }
-                else -> Response("403 Forbidden", "text/plain", "کد اشتباه است")
+                else -> {
+                    wrongCodes++
+                    if (wrongCodes >= 5) {
+                        wrongCodes = 0
+                        lockedUntil = System.currentTimeMillis() + 60_000L
+                    }
+                    Response("403 Forbidden", "text/plain", "کد اشتباه است")
+                }
             }
         }
         if (!authed) return Response("200 OK", "text/html", loginPage())

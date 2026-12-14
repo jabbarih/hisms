@@ -1,5 +1,14 @@
 package com.hisms.app.ui
 
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.core.app.NotificationManagerCompat
+import android.os.Build
+import android.app.NotificationManager
 import com.hisms.app.data.WallpaperStore
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -139,32 +148,6 @@ fun SettingsScreen(
                 )
                 DefaultAppHeader(isDefault)
                 Spacer(Modifier.height(16.dp))
-                SectionLabel("حس اسکرول (آزمایشی)")
-                var scrollSpeedUi by remember { mutableStateOf(settings.scrollSpeed()) }
-                var scrollFrictionUi by remember { mutableStateOf(settings.scrollFriction()) }
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("شتاب کشیدن: ${"%.2f".format(scrollSpeedUi)}")
-                        Slider(
-                            value = scrollSpeedUi,
-                            onValueChange = {
-                                scrollSpeedUi = it
-                                settings.setScrollSpeed(it)
-                            },
-                            valueRange = 0.3f..2.5f
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("اصطکاک (بزرگ‌تر = زودتر می‌ایستد): ${"%.2f".format(scrollFrictionUi)}")
-                        Slider(
-                            value = scrollFrictionUi,
-                            onValueChange = {
-                                scrollFrictionUi = it
-                                settings.setScrollFriction(it)
-                            },
-                            valueRange = 0.3f..3f
-                        )
-                    }
-                }
 
                 SettingsCard {
                     NavRow(Icons.Filled.Palette, appearanceColor, "ظاهر", "حالت، رنگ، فونت و اندازه‌ی متن") { page = "appearance" }
@@ -523,6 +506,126 @@ fun SettingsScreen(
                     }
                 }
 
+                SectionLabel("اجازه‌ها")
+                val permContext = LocalContext.current
+                val permOwner = LocalLifecycleOwner.current
+                var permTick by remember { mutableStateOf(0) }
+                DisposableEffect(permOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) permTick++
+                    }
+                    permOwner.lifecycle.addObserver(observer)
+                    onDispose { permOwner.lifecycle.removeObserver(observer) }
+                }
+                val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                    permTick++
+                }
+                val currentTick = permTick
+                fun hasPerm(p: String): Boolean =
+                    ContextCompat.checkSelfPermission(permContext, p) == PackageManager.PERMISSION_GRANTED
+                val smsGranted = listOf(
+                    android.Manifest.permission.READ_SMS,
+                    android.Manifest.permission.SEND_SMS,
+                    android.Manifest.permission.RECEIVE_SMS
+                ).all { hasPerm(it) }
+                val contactsGranted = hasPerm(android.Manifest.permission.READ_CONTACTS)
+                val phoneGranted = hasPerm(android.Manifest.permission.READ_PHONE_STATE)
+                val locationGranted = hasPerm(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                val notifGranted = Build.VERSION.SDK_INT < 33 ||
+                    hasPerm(android.Manifest.permission.POST_NOTIFICATIONS)
+                val overlayGranted = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(permContext)
+
+                // (title, why it is needed, granted, what to do)
+                val permRows = listOf(
+                    Triple("پیامک", "خواندن، ارسال و دریافت پیامک", smsGranted) to {
+                        permLauncher.launch(arrayOf(
+                            android.Manifest.permission.READ_SMS,
+                            android.Manifest.permission.SEND_SMS,
+                            android.Manifest.permission.RECEIVE_SMS
+                        ))
+                    },
+                    Triple("مخاطبین", "نمایش نام به‌جای شماره", contactsGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.READ_CONTACTS))
+                    },
+                    Triple("سیم‌کارت", "انتخاب سیم برای ارسال", phoneGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.READ_PHONE_STATE))
+                    },
+                    Triple("اعلان‌ها", "نمایش پیام‌های جدید", notifGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
+                    },
+                    Triple("نمایش روی برنامه‌های دیگر", "کادر کد بانک", overlayGranted) to {
+                        permContext.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + permContext.packageName))
+                        )
+                    },
+                    Triple("موقعیت", "فقط برای ارسال موقعیت مکانی", locationGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION))
+                    }
+                )
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        permRows.forEach { (info, action) ->
+                            val (title, why, granted) = info
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        why,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (granted) {
+                                    Text("داده شده", color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    TextButton(onClick = action) { Text("اجازه بده") }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SectionLabel("وضعیت اعلان‌ها")
+                val notifStatusContext = LocalContext.current
+                val notifChannelId = "incoming_sms_v2"
+                val notifEnabled = NotificationManagerCompat.from(notifStatusContext).areNotificationsEnabled()
+                val notifChannel = if (Build.VERSION.SDK_INT >= 26) {
+                    notifStatusContext.getSystemService(NotificationManager::class.java)?.getNotificationChannel(notifChannelId)
+                } else null
+                val notifImportance = notifChannel?.importance ?: -1
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            if (notifEnabled) "اعلان‌های Hisms روشن‌اند" else "اعلان‌های Hisms خاموش‌اند",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            when {
+                                notifImportance == -1 -> "کانال پیام‌ها هنوز ساخته نشده؛ یک پیام دریافت کن"
+                                notifImportance >= NotificationManager.IMPORTANCE_HIGH -> "اهمیت کانال: بالا (پاپ‌آپ ممکن است)"
+                                else -> "اهمیت کانال پایین است؛ پاپ‌آپ نمی‌آید"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = {
+                            val intent = if (Build.VERSION.SDK_INT >= 26) {
+                                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, notifStatusContext.packageName)
+                                    .putExtra(Settings.EXTRA_CHANNEL_ID, notifChannelId)
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:" + notifStatusContext.packageName))
+                            }
+                            notifStatusContext.startActivity(intent)
+                        }) { Text("باز کردن تنظیمات اعلان") }
+                    }
+                }
+
                 SectionLabel("کشیدن روی گفتگو")
                 var swipeOn by remember { mutableStateOf(settings.swipeEnabled()) }
                 SettingsCard {
@@ -655,6 +758,30 @@ fun SettingsScreen(
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }
+                SettingsCard {
+                    var twoTicks by remember { mutableStateOf(settings.tickStyle() == 2) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("نمایش با دو تیک", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "خاموش: متن «ارسال شد / تحویل داده شد» — روشن: ✓ و ✓✓",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = twoTicks,
+                            onCheckedChange = {
+                                twoTicks = it
+                                settings.setTickStyle(if (it) 2 else 0)
+                            }
+                        )
+                    }
+                }
+
                 SectionLabel("صفحه‌ی قفل")
                 SettingsCard {
                     SwitchRow(Icons.Filled.Lock, privacyColor, "نمایش متن پیام روی صفحه‌ی قفل", settings.lockScreenText) {

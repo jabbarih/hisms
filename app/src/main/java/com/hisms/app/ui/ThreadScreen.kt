@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Call
 import com.hisms.app.data.WallpaperStore
 import androidx.compose.ui.layout.ContentScale
@@ -232,7 +235,7 @@ fun ThreadScreen(
             sentId = newestId
         }
         lastNewest = newestId
-        if (followBottom) {
+        if (followBottom && scrollToId == null) {
             listState.scrollToItem(0)
         } else {
             newCount++
@@ -242,13 +245,15 @@ fun ThreadScreen(
         if (inputFocused && followBottom) listState.scrollToItem(0)
     }
 
-    LaunchedEffect(scrollToId) {
+    LaunchedEffect(scrollToId, rows.size) {
         val id = scrollToId ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it is SmsMessage && it.id == id }
-        if (index >= 0) {
-            listState.animateScrollToItem(index)
-            flashId = id
+        if (index < 0) {
+            if (rows.isNotEmpty()) onScrolled()
+            return@LaunchedEffect
         }
+        listState.scrollToItem(index)
+        flashId = id
         onScrolled()
     }
     val pinned = remember(messages, pinnedMessageIds) {
@@ -267,6 +272,8 @@ fun ThreadScreen(
     var recent by remember { mutableStateOf(appSettings.recentEmojis()) }
     var infoMsg by remember { mutableStateOf<SmsMessage?>(null) }
     var actionMsg by remember { mutableStateOf<SmsMessage?>(null) }
+    var localSearch by remember { mutableStateOf(false) }
+    var localQuery by remember { mutableStateOf("") }
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
@@ -339,7 +346,7 @@ fun ThreadScreen(
                 flashId = id
             }
         }
-        if (matchIds.isNotEmpty()) {
+        if (false && matchIds.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -374,7 +381,7 @@ fun ThreadScreen(
 
         LazyColumn(
             state = listState,
-            flingBehavior = tunedFling(appSettings.scrollSpeed(), appSettings.scrollFriction()),
+            flingBehavior = ScrollableDefaults.flingBehavior(),
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
@@ -459,7 +466,7 @@ fun ThreadScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
                             SendEffect(animate = msg.id == sentId) {
-                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = highlight)
+                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle())
                             }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {
@@ -721,6 +728,15 @@ fun ThreadScreen(
         }
         }
             Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))) {
+                if (localSearch) {
+                    OutlinedTextField(
+                        value = localQuery,
+                        onValueChange = { localQuery = it },
+                        singleLine = true,
+                        placeholder = { Text("جستجو در این گفتگو") },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
             if (!selecting) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -746,6 +762,9 @@ fun ThreadScreen(
                                 .weight(1f)
                                 .clickable(onClick = onOpenProfile)
                         )
+                        IconButton(onClick = { localSearch = !localSearch }) {
+                            Icon(Icons.Filled.Search, contentDescription = "جستجو در این گفتگو")
+                        }
                         if (canManage) {
                             IconButton(onClick = onCall) {
                                 Icon(Icons.Filled.Call, contentDescription = "تماس")
@@ -1194,7 +1213,7 @@ private fun playSendTone(context: Context) {
 private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(animate) {
-        if (animate) progress.animateTo(1f, tween(380))
+        if (animate) progress.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
     }
     val p = progress.value
     Box(

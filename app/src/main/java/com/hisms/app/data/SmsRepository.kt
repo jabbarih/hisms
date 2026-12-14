@@ -131,6 +131,7 @@ class SmsRepository(private val context: Context) {
      * Returns null on success, or a short error message instead of crashing.
      */
     fun sendSms(address: String, body: String, subId: Int = -1): String? {
+        var savedId: Long? = null
         return try {
             val now = System.currentTimeMillis()
             val values = ContentValues().apply {
@@ -145,6 +146,7 @@ class SmsRepository(private val context: Context) {
             val uri: Uri = context.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, values)
                 ?: return "could not save the message"
             val id = ContentUris.parseId(uri)
+            savedId = id
 
             // Always use the default SIM (simple and reliable).
             val manager = if (subId >= 0) {
@@ -193,6 +195,10 @@ class SmsRepository(private val context: Context) {
             }
             null
         } catch (e: Throwable) {
+            savedId?.let { failedId ->
+                val failed = ContentValues().apply { put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_FAILED) }
+                context.contentResolver.update(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, failedId), failed, null, null)
+            }
             "${e.javaClass.simpleName}: ${e.message ?: "no details"}"
         }
     }
