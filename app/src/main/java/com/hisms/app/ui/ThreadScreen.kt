@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.mutableStateMapOf
@@ -209,6 +210,8 @@ fun ThreadScreen(
     BackHandler(enabled = selection.isNotEmpty()) { selection = emptySet() }
 
     val ordered = remember(messages) { messages.sortedByDescending { it.timestamp } }
+    // the newest message I sent keeps its time and ticks visible
+    val lastOutgoingId = remember(messages) { messages.filter { !it.isIncoming }.maxByOrNull { it.timestamp }?.id }
     // Messages with a day label placed after the oldest message of each day (list is reversed).
     val rows = remember(ordered) {
         val out = mutableListOf<Any>()
@@ -408,6 +411,8 @@ fun ThreadScreen(
             flingBehavior = ScrollableDefaults.flingBehavior(),
             modifier = Modifier
                 .fillMaxSize()
+                // the other messages blur while the message menu is open
+                .blur(if (actionMsg != null) 12.dp else 0.dp)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -490,7 +495,7 @@ fun ThreadScreen(
                         Column {
                             SendEffect(animate = msg.id == sentId) {
                                 StarBurst(active = msg.id == starBurstId) {
-                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = infoId == msg.id, onTap = { infoId = if (infoId == msg.id) null else msg.id })
+                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = infoId == msg.id || msg.id == lastOutgoingId, onTap = { infoId = if (infoId == msg.id) null else msg.id }, onLongTap = { if (!selecting) actionMsg = msg })
                                 }
                             }
                             if (otpCode != null) {

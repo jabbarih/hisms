@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import com.hisms.app.ui.CategoryPickDialog
 import com.hisms.app.ui.OnboardingScreen
 import com.hisms.app.ui.easyRoute
 import com.hisms.app.ui.SearchScreen
@@ -307,6 +308,8 @@ private fun AppContent(
     var route by remember { mutableStateOf<Route>(if (settings.onboarded()) Route.Inbox else Route.Onboarding) }
     var pendingScrollId by remember { mutableStateOf<Long?>(null) }
     var pendingQuery by remember { mutableStateOf("") }
+    var catAssign by remember { mutableStateOf(settings.categoryAssignments()) }
+    var pickingCategoryFor by remember { mutableStateOf<String?>(null) }
     var inboxQuery by rememberSaveable { mutableStateOf("") }
     var inboxSearchOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDraft by remember { mutableStateOf("") }
@@ -588,6 +591,8 @@ private fun AppContent(
                                 },
                                 scrollFriction = settings.scrollFriction(),
                                 onSelectedChange = { selectedConvs = it },
+                                customCategories = settings.customCategories(),
+                                categoryOf = catAssign,
                                 onOpenSearch = { route = Route.Search },
                                 onMarkAllRead = {
                                     scope.launch {
@@ -683,8 +688,25 @@ private fun AppContent(
                                 val name = contactName(contacts, current.address)
                                 val blockedNow = phoneKey(current.address) in blockedKeys
                                 val tid = current.threadId
+                                if (pickingCategoryFor == current.address) {
+                                    CategoryPickDialog(
+                                        categories = settings.customCategories(),
+                                        current = catAssign[phoneKey(current.address)],
+                                        onPick = { id ->
+                                            val next = catAssign.toMutableMap()
+                                            val key = phoneKey(current.address)
+                                            if (id == null) next.remove(key) else next[key] = id
+                                            catAssign = next
+                                            settings.setCategoryAssignments(next)
+                                            pickingCategoryFor = null
+                                        },
+                                        onDismiss = { pickingCategoryFor = null }
+                                    )
+                                }
                                 ProfileScreen(
                                     name = name,
+                                    categoryName = settings.customCategories().firstOrNull { it.id == catAssign[phoneKey(current.address)] }?.name,
+                                    onPickCategory = { pickingCategoryFor = current.address },
                                     number = current.address,
                                     photoUri = contactPhotos[phoneKey(current.address)],
                                     hasContact = contactLookupUri(context, current.address) != null,

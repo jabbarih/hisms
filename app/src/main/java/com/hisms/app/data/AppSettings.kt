@@ -183,6 +183,20 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean("onboarded", done).apply()
     }
 
+    fun customCategories(): List<CustomCategory> =
+        CustomCategories.parse(prefs.getString("custom_cats", "").orEmpty())
+
+    fun setCustomCategories(list: List<CustomCategory>) {
+        prefs.edit().putString("custom_cats", CustomCategories.encode(list)).apply()
+    }
+
+    fun categoryAssignments(): Map<String, String> =
+        CustomCategories.parseAssign(prefs.getString("cat_assign", "").orEmpty())
+
+    fun setCategoryAssignments(map: Map<String, String>) {
+        prefs.edit().putString("cat_assign", CustomCategories.encodeAssign(map)).apply()
+    }
+
     /** Saved order of the category chips (names). */
     fun chipOrder(): List<String> =
         prefs.getString("chip_order", "").orEmpty().split(",").filter { it.isNotBlank() }

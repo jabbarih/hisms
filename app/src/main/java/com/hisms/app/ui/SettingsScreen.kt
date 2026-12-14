@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.Button
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.FilterChip
 import androidx.compose.material.icons.filled.DoneAll
@@ -548,6 +549,57 @@ fun SettingsScreen(
 
             "categories" -> {
                 PageHeader("دسته‌بندی‌ها") { page = "main" }
+                SectionLabel("دسته‌های من")
+                var customCatsUi by remember { mutableStateOf(settings.customCategories()) }
+                var showEditor by remember { mutableStateOf(false) }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        if (customCatsUi.isEmpty()) {
+                            Text(
+                                "هنوز دسته‌ای نساخته‌ای. هر دسته تا ${com.hisms.app.data.CustomCategories.MAX} عدد.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        customCatsUi.forEach { cat ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    categoryIcons[cat.iconKey] ?: Icons.Filled.Star,
+                                    contentDescription = null,
+                                    tint = categoryColor(cat)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(cat.name, modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    val next = customCatsUi.filter { it.id != cat.id }
+                                    customCatsUi = next
+                                    settings.setCustomCategories(next)
+                                }) { Text("حذف") }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            enabled = customCatsUi.size < com.hisms.app.data.CustomCategories.MAX,
+                            onClick = { showEditor = true }
+                        ) { Text("دسته‌ی جدید") }
+                    }
+                }
+                if (showEditor) {
+                    CategoryEditorDialog(
+                        onDismiss = { showEditor = false },
+                        onSave = { name, colorIndex, iconKey ->
+                            val next = customCatsUi + com.hisms.app.data.CustomCategory(
+                                System.currentTimeMillis().toString(), name, colorIndex, iconKey
+                            )
+                            customCatsUi = next
+                            settings.setCustomCategories(next)
+                            showEditor = false
+                        }
+                    )
+                }
                 SectionLabel("دسته‌بندی‌ها")
                 SettingsCard {
                     SwitchRow(Icons.Filled.FilterList, Color(0xFF3B82F6), "نوار دسته‌بندی بالای پیام‌ها", settings.showCategoryChips) {

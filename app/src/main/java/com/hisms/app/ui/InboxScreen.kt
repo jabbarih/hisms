@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import com.hisms.app.data.CustomCategory
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.filled.Menu
@@ -194,6 +195,8 @@ fun InboxScreen(
     onOpenMessage: (Long, Long, String) -> Unit = { threadId, _, _ -> onOpenThread(threadId) },
     onOpenSearch: () -> Unit = {},
     onMarkAllRead: () -> Unit = {},
+    customCategories: List<CustomCategory> = emptyList(),
+    categoryOf: Map<String, String> = emptyMap(),
     onOpenArchive: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -245,7 +248,7 @@ fun InboxScreen(
                 InboxFilter.OTHER -> conv.category == MessageCategory.OTHER
                 InboxFilter.STARRED -> conv.threadId in starredThreadIds
             }
-            matchesArchive && matchesFilter
+            matchesArchive && matchesFilter && (customFilter == null || categoryOf[phoneKey(conv.address)] == customFilter)
         }
         .sortedByDescending { it.threadId in pinnedIds }
 
@@ -256,6 +259,7 @@ fun InboxScreen(
         derivedStateOf { false }
     }
     var searchOpen by rememberSaveable(initialSearchOpen) { mutableStateOf(initialSearchOpen) }
+    var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(query, searchOpen) { onSearchChange(query, searchOpen) }
     PredictiveBackHandler(enabled = query.isNotBlank() || searchOpen) { progress ->
         try {
@@ -425,14 +429,28 @@ fun InboxScreen(
                     ) {
                         items(visibleFilters) { f ->
                             FilterChip(
-                                selected = f == filter,
-                                onClick = { filter = f },
+                                selected = f == filter && customFilter == null,
+                                onClick = { filter = f; customFilter = null },
                                 shape = RoundedCornerShape(50),
                                 label = { Text(if (f == InboxFilter.UNREAD && unreadTotal > 0) "${f.label} ($unreadTotal)" else f.label) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = filterColor(f).copy(alpha = 0.12f),
                                     labelColor = filterColor(f),
                                     selectedContainerColor = filterColor(f),
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                        items(customCategories) { cat ->
+                            FilterChip(
+                                selected = customFilter == cat.id,
+                                onClick = { customFilter = cat.id; filter = InboxFilter.ALL },
+                                shape = RoundedCornerShape(50),
+                                label = { Text(cat.name) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = categoryColor(cat).copy(alpha = 0.12f),
+                                    labelColor = categoryColor(cat),
+                                    selectedContainerColor = categoryColor(cat),
                                     selectedLabelColor = Color.White
                                 )
                             )

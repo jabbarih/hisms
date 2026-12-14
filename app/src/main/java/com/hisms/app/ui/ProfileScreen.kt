@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +63,8 @@ fun ProfileScreen(
     archived: Boolean,
     muted: Boolean,
     onBack: () -> Unit,
+    categoryName: String? = null,
+    onPickCategory: () -> Unit = {},
     onCall: () -> Unit,
     onMessage: () -> Unit,
     onViewOrAddContact: () -> Unit,
@@ -157,6 +160,8 @@ fun ProfileScreen(
                 ToggleRow(Icons.Filled.NotificationsOff, Color(0xFFF59E0B), "بی‌صدا کردن اعلان‌ها", muted, true, onToggleMute)
                 RowDivider()
                 ToggleRow(Icons.Filled.Archive, Color(0xFF10B981), "بایگانی", archived, threadId != null, onToggleArchive)
+                RowDivider()
+                TapRow(Icons.Filled.Menu, Color(0xFF6366F1), "دسته", categoryName ?: "بدون دسته", onPickCategory)
             }
         }
 

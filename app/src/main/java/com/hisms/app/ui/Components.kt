@@ -398,7 +398,8 @@ fun MessageBubble(
     highlight: String = "",
     tickStyle: Int = 0,
     showInfo: Boolean = false,
-    onTap: () -> Unit = {}
+    onTap: () -> Unit = {},
+    onLongTap: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val outgoing = !message.isIncoming
@@ -417,7 +418,8 @@ fun MessageBubble(
                     if (outgoing) Modifier.background(brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
-                .clickable { onTap() }
+                .graphicsLayer { alpha = if (message.failed) 0.55f else 1f }
+                .combinedClickable(onClick = onTap, onLongClick = onLongTap)
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             // emoji-only messages pop in with a springy bounce
@@ -446,7 +448,7 @@ fun MessageBubble(
             if (outgoing) {
                 if (message.pending) {
                     CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Color.White)
-                } else if (showInfo) Text(
+                } else if (showInfo || message.failed) Text(
                     when {
                         message.failed -> "ارسال نشد"
                         tickStyle == 1 -> "✓"
