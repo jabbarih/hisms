@@ -168,7 +168,7 @@ fun SettingsScreen(
 
             "appearance" -> {
                 PageHeader("ظاهر") { page = "main" }
-                    NavRow(Icons.Filled.List, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
+                    NavRow(Icons.AutoMirrored.Filled.List, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
 
                 SectionLabel("حالت نمایش")
                 SettingsCard {
