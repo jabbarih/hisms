@@ -249,7 +249,10 @@ fun ThreadScreen(
         val id = scrollToId ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it is SmsMessage && it.id == id }
         if (index < 0) {
-            if (rows.isNotEmpty()) onScrolled()
+            // The message is not loaded yet. Keep the request while the list changes (this effect restarts
+            // on every change); give up only after a few seconds, so the newest-message scroll comes back.
+            kotlinx.coroutines.delay(4000)
+            onScrolled()
             return@LaunchedEffect
         }
         listState.scrollToItem(index)
