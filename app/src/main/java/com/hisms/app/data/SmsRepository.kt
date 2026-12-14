@@ -16,6 +16,9 @@ import com.hisms.app.sms.SmsSentReceiver
 
 class SmsRepository(private val context: Context) {
 
+    /** A sent message still waiting for the carrier after this long is shown as not sent. */
+    private val WAIT_LIMIT_MS = 5 * 60 * 1000L
+
     fun readAllMessages(): List<SmsMessage> {
         val result = mutableListOf<SmsMessage>()
         val projection = arrayOf(
@@ -37,7 +40,8 @@ class SmsRepository(private val context: Context) {
             null,
             "${Telephony.Sms.DATE} DESC"
         )?.use { cursor ->
-            while (cursor.moveToNext()) {
+            val nowMs = System.currentTimeMillis()
+        while (cursor.moveToNext()) {
                 val body = cursor.getString(3) ?: ""
                 val address = cursor.getString(2) ?: ""
                 val type = cursor.getInt(5)
@@ -51,7 +55,9 @@ class SmsRepository(private val context: Context) {
                     isRead = cursor.getInt(6) == 1,
                     category = Categorizer.categorize(body, address),
                     status = cursor.getInt(7),
-                    failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED,
+                    failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED ||
+                        (type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && nowMs - cursor.getLong(4) > WAIT_LIMIT_MS),
+                    pending = type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && nowMs - cursor.getLong(4) <= WAIT_LIMIT_MS,
                     subId = cursor.getInt(8)
                 )
             }
@@ -139,7 +145,7 @@ class SmsRepository(private val context: Context) {
                 put(Telephony.Sms.BODY, body)
                 put(Telephony.Sms.DATE, now)
                 put(Telephony.Sms.READ, 1)
-                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
                 if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
             }
             // Store first so the message appears in the thread immediately.

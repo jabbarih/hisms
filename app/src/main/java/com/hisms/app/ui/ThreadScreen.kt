@@ -605,7 +605,12 @@ fun ThreadScreen(
                     if (showEmoji) {
                         Icon(Icons.Filled.Keyboard, contentDescription = "کیبورد")
                     } else {
-                        Text("🙂", fontSize = 22.sp)
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.hisms.app.R.drawable.emoji_smile),
+                            contentDescription = "اموجی",
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
                     }
                 }
                 if (sims.size > 1) {
@@ -651,7 +656,7 @@ fun ThreadScreen(
                         }
                     }
                 }
-                IconButton(onClick = {
+                IconButton(enabled = canReply && sims.isNotEmpty(), onClick = {
                     if (pendingSend) {
                         pendingSend = false
                         return@IconButton
@@ -709,7 +714,12 @@ fun ThreadScreen(
                         focusManager.clearFocus()
                         showEmoji = true
                     }) {
-                        Text("🙂", fontSize = 22.sp)
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.hisms.app.R.drawable.emoji_smile),
+                            contentDescription = "اموجی",
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
                     }
                     Text(
                         if (canReply) "پیام..." else "این فرستنده شماره ندارد؛ پاسخ داده نمی‌شود",

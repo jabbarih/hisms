@@ -237,7 +237,7 @@ fun InboxScreen(
             val matchesFilter = when (filter) {
                 InboxFilter.ALL, InboxFilter.OTP, InboxFilter.ARCHIVED -> true
                 InboxFilter.UNREAD -> conv.unreadCount > 0
-                InboxFilter.PERSONAL -> conv.category == MessageCategory.PERSONAL || contacts.containsKey(phoneKey(conv.address))
+                InboxFilter.PERSONAL -> contacts.containsKey(phoneKey(conv.address))
                 InboxFilter.BANK -> conv.category == MessageCategory.BANK
                 InboxFilter.OFFERS -> conv.category == MessageCategory.OFFERS
                 InboxFilter.OTHER -> conv.category == MessageCategory.OTHER
@@ -334,12 +334,6 @@ fun InboxScreen(
                 )
                 Spacer(Modifier.width(8.dp))
             }
-            if (!showField) {
-                IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
-                }
-            }
-            Spacer(Modifier.width(4.dp))
             Box {
                 IconButton(onClick = { menuOpen = !menuOpen }) {
                     val menuTurn by animateFloatAsState(
@@ -352,6 +346,12 @@ fun InboxScreen(
                         contentDescription = "بیشتر",
                         modifier = Modifier.graphicsLayer { rotationZ = menuTurn }
                     )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            if (!showField) {
+                IconButton(onClick = onOpenSearch) {
+                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
                 }
             }
             Box(modifier = Modifier.weight(1f)) {
@@ -382,11 +382,11 @@ fun InboxScreen(
             }
             }
             // the logo is the last item, so it sits on the left; it is drawn larger than the bar without changing its height
-            Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.width(120.dp).height(30.dp), contentAlignment = Alignment.Center) {
                 Image(
                     painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
                     contentDescription = "hi SMS",
-                    modifier = Modifier.requiredSize(width = 120.dp, height = 60.dp)
+                    modifier = Modifier.requiredSize(width = 110.dp, height = 55.dp)
                 )
             }
         }

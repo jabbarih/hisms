@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -414,7 +415,9 @@ fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = fal
                 )
             }
             if (outgoing) {
-                Text(
+                if (message.pending) {
+                    CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Color.White)
+                } else Text(
                     when {
                         message.failed -> "ارسال نشد"
                         tickStyle == 1 -> "✓"

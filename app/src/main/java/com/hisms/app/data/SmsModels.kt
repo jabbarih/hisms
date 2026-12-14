@@ -20,6 +20,8 @@ data class SmsMessage(
     /** 0 = delivered, -1 = unknown or no report */
     val status: Int = -1,
     val failed: Boolean = false,
+    /** Sent by us, waiting for the carrier to accept it. */
+    val pending: Boolean = false,
     /** SIM (subscription) id the message was sent or received on, or -1 if unknown. */
     val subId: Int = -1
 )
