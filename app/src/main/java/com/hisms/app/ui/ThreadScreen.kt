@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import com.hisms.app.ShareInbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material.icons.filled.Search
@@ -277,6 +280,8 @@ fun ThreadScreen(
     var actionMsg by remember { mutableStateOf<SmsMessage?>(null) }
     var localSearch by remember { mutableStateOf(false) }
     var localQuery by remember { mutableStateOf("") }
+    var pendingSend by remember { mutableStateOf(false) }
+    val sendRing = remember { Animatable(0f) }
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
@@ -616,16 +621,49 @@ fun ThreadScreen(
                     }
                 }
                     Spacer(Modifier.weight(1f))
+                LaunchedEffect(pendingSend) {
+                    if (pendingSend) {
+                        val secs = appSettings.sendDelay()
+                        sendRing.snapTo(0f)
+                        sendRing.animateTo(1f, tween(secs * 1000, easing = LinearEasing))
+                        if (pendingSend) {
+                            pendingSend = false
+                            val text = draft.trim()
+                            if (text.isNotEmpty()) {
+                                onSend(text, chosenSim)
+                                playSendTone(context)
+                                followBottom = true
+                                scope.launch { listState.scrollToItem(0) }
+                                draft = ""
+                            }
+                        }
+                    }
+                }
                 IconButton(onClick = {
+                    if (pendingSend) {
+                        pendingSend = false
+                        return@IconButton
+                    }
                     val text = draft.trim()
                     if (text.isNotEmpty()) {
-                        onSend(text, chosenSim)
-                        playSendTone(context)
+                        if (appSettings.sendDelay() > 0) {
+                            pendingSend = true
+                        } else {
+                            onSend(text, chosenSim)
+                            playSendTone(context)
                             followBottom = true
                             scope.launch { listState.scrollToItem(0) }
-                        draft = ""
+                            draft = ""
+                        }
                     }
                 }) {
+                    if (pendingSend) {
+                        CircularProgressIndicator(
+                            progress = sendRing.value,
+                            modifier = Modifier.size(40.dp),
+                            strokeWidth = 3.dp
+                        )
+                    }
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = "ارسال",
@@ -808,7 +846,7 @@ fun ThreadScreen(
                 actionMsg = null
             },
             onForward = {
-                shareText(context, m.body)
+                ShareInbox.text = m.body
                 actionMsg = null
             },
             onToggleStar = { on ->
@@ -1065,10 +1103,16 @@ private fun MessageActionSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                SheetItem("انتخاب متن", onSelect)
-                SheetItem("ارسال به...", onForward)
-                SheetItem(if (starred) "حذف ستاره" else "ستاره‌دار کردن") { onToggleStar(!starred) }
                 SheetItem("مشاهده‌ی جزئیات", onDetails)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                SheetItem("انتخاب متن", onSelect)
+                SheetItem(if (starred) "حذف ستاره" else "ستاره‌دار کردن") { onToggleStar(!starred) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1081,6 +1125,7 @@ private fun MessageActionSheet(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     SheetAction(Icons.Filled.ContentCopy, "کپی متن", onCopy)
+                    SheetAction(Icons.AutoMirrored.Filled.Send, "باز ارسال", onForward)
                     SheetAction(Icons.Filled.Share, "اشتراک", onShare)
                     SheetAction(Icons.Filled.Delete, "حذف", onDelete)
                 }

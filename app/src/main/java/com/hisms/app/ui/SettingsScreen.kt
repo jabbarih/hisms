@@ -736,6 +736,32 @@ fun SettingsScreen(
 
             "messages" -> {
                 PageHeader("پیام‌ها") { page = "main" }
+                SectionLabel("تأخیر در ارسال")
+                var sendDelayUi by remember { mutableStateOf(settings.sendDelay()) }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            "وقتی تأخیر روشن است، با زدن ارسال یک دایره پر می‌شود؛ با زدن دوباره‌ی همان دکمه پیام ارسال نمی‌شود.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(0 to "آنی", 3 to "۳ ثانیه", 5 to "۵ ثانیه", 10 to "۱۰ ثانیه").forEach { (secs, label) ->
+                                TextButton(onClick = {
+                                    sendDelayUi = secs
+                                    settings.setSendDelay(secs)
+                                }) {
+                                    Text(
+                                        label,
+                                        color = if (sendDelayUi == secs) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 SettingsCard {
                     var twoTicks by remember { mutableStateOf(settings.tickStyle() == 2) }
                     Row(
