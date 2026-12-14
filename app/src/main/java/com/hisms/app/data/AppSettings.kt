@@ -169,6 +169,20 @@ class AppSettings(context: Context) {
         prefs.edit().putInt("tick_style", style).apply()
     }
 
+    /** Delay before a message is sent, in seconds (0 = send at once). */
+    fun sendDelay(): Int = prefs.getInt("send_delay", 0)
+
+    fun setSendDelay(seconds: Int) {
+        prefs.edit().putInt("send_delay", seconds).apply()
+    }
+
+    /** True once the first-run screens were shown. */
+    fun onboarded(): Boolean = prefs.getBoolean("onboarded", false)
+
+    fun setOnboarded(done: Boolean) {
+        prefs.edit().putBoolean("onboarded", done).apply()
+    }
+
     /** Saved order of the category chips (names). */
     fun chipOrder(): List<String> =
         prefs.getString("chip_order", "").orEmpty().split(",").filter { it.isNotBlank() }

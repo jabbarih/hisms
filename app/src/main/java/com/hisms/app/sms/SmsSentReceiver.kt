@@ -15,6 +15,16 @@ class SmsSentReceiver : BroadcastReceiver() {
         val id = intent.getLongExtra(EXTRA_ID, -1L)
         val sub = intent.getIntExtra(EXTRA_SUB, -1)
         if (resultCode == Activity.RESULT_OK) {
+            // The carrier accepted the message: it is no longer waiting.
+            if (id >= 0) {
+                val values = ContentValues().apply {
+                    put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                }
+                context.contentResolver.update(
+                    ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id),
+                    values, null, null
+                )
+            }
             return
         }
         if (id >= 0) {

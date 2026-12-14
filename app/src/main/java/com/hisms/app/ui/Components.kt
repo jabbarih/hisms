@@ -1,5 +1,11 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -385,7 +391,15 @@ fun OtpCard(
 }
 
 @Composable
-fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = false, highlight: String = "", tickStyle: Int = 0) {
+fun MessageBubble(
+    message: SmsMessage,
+    scale: Float = 1f,
+    starred: Boolean = false,
+    highlight: String = "",
+    tickStyle: Int = 0,
+    showInfo: Boolean = false,
+    onTap: () -> Unit = {}
+) {
     val context = LocalContext.current
     val outgoing = !message.isIncoming
     val textColor = if (outgoing) Color.White else MaterialTheme.colorScheme.onSurface
@@ -403,18 +417,36 @@ fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = fal
                     if (outgoing) Modifier.background(brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
+                .clickable { onTap() }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
+            // emoji-only messages pop in with a springy bounce
+            val pop = remember { Animatable(if (isEmojiOnly(message.body)) 0.3f else 1f) }
+            LaunchedEffect(Unit) {
+                if (isEmojiOnly(message.body)) pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
+            }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
                 Text(
                     highlightText(linkifiedBody(message.body, context, if (outgoing) Color.White else Blue), highlight),
+                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                     color = textColor,
                     fontSize = if (isEmojiOnly(message.body)) (40f * scale).sp else (16f * scale).sp,
                     lineHeight = if (isEmojiOnly(message.body)) (48f * scale).sp else (24f * scale).sp
                 )
             }
+            if (starred) {
+                // a star badge that grows and shrinks with the text size
+                Icon(
+                    Icons.Filled.Star,
+                    contentDescription = "ستاره‌دار",
+                    tint = Color(0xFFFFC107),
+                    modifier = Modifier.align(Alignment.End).size((16f * scale).dp)
+                )
+            }
             if (outgoing) {
-                Text(
+                if (message.pending) {
+                    CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Color.White)
+                } else if (showInfo) Text(
                     when {
                         message.failed -> "ارسال نشد"
                         tickStyle == 1 -> "✓"
@@ -432,8 +464,8 @@ fun MessageBubble(message: SmsMessage, scale: Float = 1f, starred: Boolean = fal
                     modifier = Modifier.align(Alignment.End)
                 )
             }
-            Text(
-                (if (starred) "★ " else "") + formatTime(message.timestamp),
+            if (showInfo) Text(
+                formatTime(message.timestamp),
                 style = MaterialTheme.typography.labelSmall,
                 color = textColor.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.End)

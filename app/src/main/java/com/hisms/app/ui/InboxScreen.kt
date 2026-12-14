@@ -1,5 +1,14 @@
 package com.hisms.app.ui
 
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -183,6 +192,8 @@ fun InboxScreen(
     onSelectedChange: (Set<Long>) -> Unit,
     onOpenThread: (Long) -> Unit,
     onOpenMessage: (Long, Long, String) -> Unit = { threadId, _, _ -> onOpenThread(threadId) },
+    onOpenSearch: () -> Unit = {},
+    onMarkAllRead: () -> Unit = {},
     onOpenArchive: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -215,7 +226,7 @@ fun InboxScreen(
     val results = remember(messages, query) {
         if (query.isBlank()) emptyList()
         else messages
-            .filter { it.body.contains(query, ignoreCase = true) }
+            .filter { normalizeFa(it.body).contains(normalizeFa(query), ignoreCase = true) }
             .sortedByDescending { it.timestamp }
             .take(300)
     }
@@ -228,7 +239,7 @@ fun InboxScreen(
             val matchesFilter = when (filter) {
                 InboxFilter.ALL, InboxFilter.OTP, InboxFilter.ARCHIVED -> true
                 InboxFilter.UNREAD -> conv.unreadCount > 0
-                InboxFilter.PERSONAL -> conv.category == MessageCategory.PERSONAL || contacts.containsKey(phoneKey(conv.address))
+                InboxFilter.PERSONAL -> contacts.containsKey(phoneKey(conv.address))
                 InboxFilter.BANK -> conv.category == MessageCategory.BANK
                 InboxFilter.OFFERS -> conv.category == MessageCategory.OFFERS
                 InboxFilter.OTHER -> conv.category == MessageCategory.OTHER
@@ -260,7 +271,7 @@ fun InboxScreen(
     LaunchedEffect(collapsed) {
         if (collapsed && query.isBlank()) searchOpen = false
     }
-    val showField = searchOpen || query.isNotBlank()
+    val showField = false
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
         if (selected.isEmpty()) {
@@ -302,8 +313,8 @@ fun InboxScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .padding(horizontal = if (collapsed) 12.dp else 16.dp, vertical = if (collapsed) 6.dp else 0.dp)
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))
                 .then(
                     if (collapsed) Modifier
                         .clip(RoundedCornerShape(50))
@@ -324,6 +335,26 @@ fun InboxScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 )
                 Spacer(Modifier.width(8.dp))
+            }
+            Box {
+                IconButton(onClick = { menuOpen = !menuOpen }) {
+                    val menuTurn by animateFloatAsState(
+                        targetValue = if (menuOpen) 90f else 0f,
+                        animationSpec = tween(350),
+                        label = "menuTurn"
+                    )
+                    Icon(
+                        if (menuOpen) Icons.Filled.Close else Icons.Filled.Menu,
+                        contentDescription = "بیشتر",
+                        modifier = Modifier.graphicsLayer { rotationZ = menuTurn }
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            if (!showField) {
+                IconButton(onClick = onOpenSearch) {
+                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
+                }
             }
             Box(modifier = Modifier.weight(1f)) {
             if (showField) {
@@ -352,78 +383,22 @@ fun InboxScreen(
                 )
             }
             }
-            if (!showField) {
-                IconButton(onClick = { searchOpen = true }) {
-                    Icon(Icons.Filled.Search, contentDescription = "جستجو")
-                }
-            }
-            Spacer(Modifier.width(4.dp))
-            Box {
-                IconButton(onClick = { menuOpen = !menuOpen }) {
-                    AnimatedContent(targetState = menuOpen, label = "menuIcon") { open ->
-                        Icon(
-                            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.MoreVert,
-                            contentDescription = "بیشتر"
-                        )
-                    }
-                }
+            // the logo is the last item, so it sits on the left; it is drawn larger than the bar without changing its height
+            Box(modifier = Modifier.width(120.dp).height(30.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
+                    contentDescription = "hi SMS",
+                    modifier = Modifier.requiredSize(width = 110.dp, height = 55.dp)
+                )
             }
         }
         Spacer(Modifier.height(10.dp))
 
-        if (query.isNotBlank()) {
-            Text(
-                "${results.size} نتیجه",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-            if (results.isEmpty()) {
-                EmptyState("چیزی پیدا نشد")
-            } else {
-                LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 120.dp)) {
-                    items(results, key = { it.id }) { msg ->
-                        val name = contactName(contacts, msg.address)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenMessage(msg.threadId, msg.id, query) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Avatar(name, avatarColorFor(name), sizeDp = 40)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        name,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        formatDateSmart(msg.timestamp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    highlight(msg.body, query),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
+        run {
             if (showRemote) {
                 RemoteControlDialog(onDismiss = { showRemote = false })
             }
-            AnimatedVisibility(visible = menuOpen) {
+            AnimatedVisibility(visible = menuOpen, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -432,6 +407,7 @@ fun InboxScreen(
                 ) {
                     MenuAction("بایگانی", Icons.Filled.Archive) { menuOpen = false; onOpenArchive() }
                     MenuAction("سطل زباله", Icons.Filled.Delete) { menuOpen = false; onOpenTrash() }
+                    MenuAction("همه خوانده شد", Icons.Filled.DoneAll) { menuOpen = false; onMarkAllRead() }
                     MenuAction("کامپیوتر", Icons.Filled.Computer) { menuOpen = false; showRemote = true }
                     MenuAction("تنظیمات", Icons.Filled.Settings) { menuOpen = false; onOpenSettings() }
                 }
@@ -732,3 +708,7 @@ private fun RemoteControlDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
 }
+
+/** Makes Persian text comparable: Arabic ي and ك become ی and ک, and zero-width joiners are removed. */
+private fun normalizeFa(text: String): String =
+    text.replace('ي', 'ی').replace('ك', 'ک').replace("\u200c", "")

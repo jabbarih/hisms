@@ -104,11 +104,16 @@ fun ProfileScreen(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
-        Text(
-            number,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(
+                ltrText(number),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            IconButton(onClick = onCopyNumber) {
+                Icon(Icons.Filled.ContentCopy, contentDescription = "کپی شماره", modifier = Modifier.size(18.dp))
+            }
+        }
 
         Spacer(Modifier.height(24.dp))
         Row(
@@ -152,8 +157,6 @@ fun ProfileScreen(
                 ToggleRow(Icons.Filled.NotificationsOff, Color(0xFFF59E0B), "بی‌صدا کردن اعلان‌ها", muted, true, onToggleMute)
                 RowDivider()
                 ToggleRow(Icons.Filled.Archive, Color(0xFF10B981), "بایگانی", archived, threadId != null, onToggleArchive)
-                RowDivider()
-                TapRow(Icons.Filled.ContentCopy, Color(0xFF8B5CF6), "کپی شماره", number, onCopyNumber)
             }
         }
 

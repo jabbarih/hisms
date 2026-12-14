@@ -1,5 +1,8 @@
 package com.hisms.app
 
+import com.hisms.app.ui.OnboardingScreen
+import com.hisms.app.ui.easyRoute
+import com.hisms.app.ui.SearchScreen
 import com.hisms.app.data.SystemBlocked
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
@@ -163,6 +166,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         readShare(intent)
         enableEdgeToEdge()
         Notifications.ensureChannel(this)
@@ -179,6 +184,8 @@ private sealed interface Route {
     data object Settings : Route
     data object Blocked : Route
     data object Trash : Route
+    data object Search : Route
+    data object Onboarding : Route
     data class Thread(val id: Long) : Route
     data class Compose(val address: String) : Route
     data class Profile(val address: String, val threadId: Long?) : Route
@@ -297,7 +304,7 @@ private fun AppContent(
     var contacts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var contactList by remember { mutableStateOf<List<ContactEntry>>(emptyList()) }
     var contactPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var route by remember { mutableStateOf<Route>(Route.Inbox) }
+    var route by remember { mutableStateOf<Route>(if (settings.onboarded()) Route.Inbox else Route.Onboarding) }
     var pendingScrollId by remember { mutableStateOf<Long?>(null) }
     var pendingQuery by remember { mutableStateOf("") }
     var inboxQuery by rememberSaveable { mutableStateOf("") }
@@ -468,10 +475,14 @@ private fun AppContent(
     }
 
     var backProgress by remember { mutableStateOf(0f) }
-    PredictiveBackHandler(enabled = route != Route.Inbox) { progress ->
+    fun backTarget(): Route {
+        val r = route
+        return if (r is Route.Profile && r.threadId != null) Route.Thread(r.threadId) else Route.Inbox
+    }
+    PredictiveBackHandler(enabled = route != Route.Inbox && route != Route.Onboarding) { progress ->
         try {
             progress.collect { event -> backProgress = event.progress }
-            route = Route.Inbox
+            route = backTarget()
         } catch (e: kotlinx.coroutines.CancellationException) {
             // The gesture was cancelled: the screen simply returns to its place.
         } finally {
@@ -524,6 +535,7 @@ private fun AppContent(
                         val open = route as? Route.Thread ?: return@LaunchedEffect
                         val conv = conversations.firstOrNull { it.threadId == open.id } ?: return@LaunchedEffect
                         androidx.core.app.NotificationManagerCompat.from(remoteContext).cancel(conv.address.hashCode())
+                        com.hisms.app.sms.Notifications.forget(conv.address)
                     }
                     AnimatedContent(
                         targetState = route,
@@ -536,6 +548,7 @@ private fun AppContent(
                             clip = p > 0f
                             shape = RoundedCornerShape((28f * p).dp)
                         },
+                        transitionSpec = { easyRoute() },
                         label = "screen"
                     ) { current ->
                         when (current) {
@@ -575,6 +588,13 @@ private fun AppContent(
                                 },
                                 scrollFriction = settings.scrollFriction(),
                                 onSelectedChange = { selectedConvs = it },
+                                onOpenSearch = { route = Route.Search },
+                                onMarkAllRead = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { conversations.forEach { repo.markThreadRead(it.threadId) } }
+                                        refreshTick++
+                                    }
+                                },
                                 onOpenMessage = { threadId, messageId, query ->
                                     pendingScrollId = messageId
                                     pendingQuery = query
@@ -737,6 +757,27 @@ private fun AppContent(
                                 )
                             }
 
+                            Route.Onboarding -> OnboardingScreen(onDone = {
+                                settings.setOnboarded(true)
+                                route = Route.Inbox
+                            })
+                            is Route.Search -> {
+                                SearchScreen(
+                                    messages = messages,
+                                    conversations = conversations,
+                                    contacts = contacts,
+                                    onBack = { route = Route.Inbox },
+                                    onOpenMessage = { threadId, messageId, query ->
+                                        pendingScrollId = messageId
+                                        pendingQuery = query
+                                        route = Route.Thread(threadId)
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repo.markThreadRead(threadId) }
+                                            refreshTick++
+                                        }
+                                    }
+                                )
+                            }
                             is Route.Thread, is Route.Compose -> {
                                 val threadId = (current as? Route.Thread)?.id
                                 val address = when (current) {

@@ -1,5 +1,15 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Menu
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.app.NotificationManagerCompat
 import android.os.Build
 import android.app.NotificationManager
@@ -150,7 +160,10 @@ fun SettingsScreen(
                     RowDivider()
                     NavRow(Icons.AutoMirrored.Filled.Send, messagesColor, "پیام‌ها", "گزارش تحویل") { page = "messages" }
                     RowDivider()
-                    NavRow(Icons.Filled.Lock, privacyColor, "حریم خصوصی", "مسدودها، صفحه‌ی قفل") { page = "privacy" }
+                    NavRow(Icons.Filled.Menu, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
+                    NavRow(Icons.Filled.Lock, privacyColor, "حریم خصوصی", "مسدودها، صفحه‌ی قفل، کنترل از کامپیوتر") { page = "privacy" }
+                    NavRow(Icons.Filled.Edit, messagesColor, "جملات آماده", "پیام‌های کوتاه برای ارسال سریع") { page = "phrases" }
+                    NavRow(Icons.Filled.Check, privacyColor, "مجوزها", "دسترسی‌های لازم برای برنامه") { page = "permissions" }
                     RowDivider()
                     NavRow(Icons.Filled.Save, backupColor, "پشتیبان‌گیری", "ذخیره و بازیابی پیام‌ها") { page = "backup" }
                     RowDivider()
@@ -236,102 +249,6 @@ fun SettingsScreen(
                     }
                 }
 
-                SectionLabel("دسته‌بندی‌ها")
-                SettingsCard {
-                    SwitchRow(Icons.Filled.FilterList, Color(0xFF3B82F6), "نوار دسته‌بندی بالای پیام‌ها", settings.showCategoryChips) {
-                        settings.showCategoryChips = it
-                    }
-                    SwitchRow(Icons.Filled.Notifications, Color(0xFFEF5350), "تعداد خوانده‌نشده روی گفتگوها", settings.showUnreadBadge) {
-                        settings.setShowUnreadBadge(it)
-                    }
-                }
-
-                SectionLabel("دسته‌ها: ترتیب و نمایش")
-                var chipOrderState by remember {
-                    mutableStateOf((settings.chipOrder() + InboxFilter.entries.map { it.name }).distinct())
-                }
-                var chipEnabled by remember {
-                    mutableStateOf(InboxFilter.entries.associate { it.name to settings.chipEnabled(it.name) })
-                }
-                val rowPx = with(LocalDensity.current) { 60.dp.toPx() }
-                var dragName by remember { mutableStateOf<String?>(null) }
-                var dragY by remember { mutableStateOf(0f) }
-                SettingsCard {
-                    chipOrderState
-                        .filter { it != InboxFilter.ALL.name && it != InboxFilter.ARCHIVED.name }
-                        .forEach { name ->
-                            val label = InboxFilter.valueOf(name).label
-                            val enabled = chipEnabled[name] ?: true
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .graphicsLayer { translationY = if (dragName == name) dragY else 0f }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Filled.DragHandle,
-                                    contentDescription = "جابه‌جایی",
-                                    modifier = Modifier.pointerInput(name) {
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = {
-                                                dragName = name
-                                                dragY = 0f
-                                            },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                dragY += amount.y
-                                                val current = chipOrderState.indexOf(name)
-                                                if (dragY > rowPx && current < chipOrderState.lastIndex) {
-                                                    val list = chipOrderState.toMutableList()
-                                                    java.util.Collections.swap(list, current, current + 1)
-                                                    chipOrderState = list
-                                                    settings.setChipOrder(list)
-                                                    dragY -= rowPx
-                                                } else if (dragY < -rowPx && current > 0) {
-                                                    val list = chipOrderState.toMutableList()
-                                                    java.util.Collections.swap(list, current, current - 1)
-                                                    chipOrderState = list
-                                                    settings.setChipOrder(list)
-                                                    dragY += rowPx
-                                                }
-                                            },
-                                            onDragEnd = {
-                                                dragName = null
-                                                dragY = 0f
-                                            },
-                                            onDragCancel = {
-                                                dragName = null
-                                                dragY = 0f
-                                            }
-                                        )
-                                    }
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    if (enabled) "فعال" else "غیرفعال",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (enabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .border(
-                                            1.dp,
-                                            if (enabled) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.outline,
-                                            RoundedCornerShape(50)
-                                        )
-                                        .clickable {
-                                            val newValue = !enabled
-                                            chipEnabled = chipEnabled + (name to newValue)
-                                            settings.setChipEnabled(name, newValue)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                }
-
                 SectionLabel("رنگ سیم‌ها")
                 val simPalette = listOf(0xFF3B82F6, 0xFFF97316, 0xFF22C55E, 0xFFA855F7, 0xFFEC4899, 0xFF14B8A6)
                 var simColors by remember { mutableStateOf(listOf(settings.simColor(0), settings.simColor(1))) }
@@ -370,35 +287,6 @@ fun SettingsScreen(
                     }
                 }
 
-                val remoteContext = LocalContext.current
-                SectionLabel("کنترل از کامپیوتر (شبکه‌ی Wi‑Fi)")
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("فعال باشد", modifier = Modifier.weight(1f))
-                            Switch(
-                                checked = RemoteServer.running,
-                                onCheckedChange = { on ->
-                                    runCatching { if (on) RemoteServer.start(remoteContext) else RemoteServer.stop() }
-                                }
-                            )
-                        }
-                        if (RemoteServer.running) {
-                            Spacer(Modifier.height(10.dp))
-                            Text("نشانی: http://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
-                            Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
-                            val connected = RemoteServer.connectedIp
-                            if (connected != null) {
-                                Spacer(Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("متصل: $connected", modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { RemoteServer.disconnect() }) { Text("قطع اتصال") }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 SectionLabel("نام سیم‌ها")
                 var simNames by remember { mutableStateOf(listOf(settings.simName(0), settings.simName(1))) }
                 SettingsCard {
@@ -415,126 +303,6 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 6.dp)
                         )
-                    }
-                }
-
-                SectionLabel("جملات آماده")
-                var phrasesList by remember { mutableStateOf(settings.phrases()) }
-                var newPhrase by remember { mutableStateOf("") }
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        phrasesList.forEachIndexed { index, phrase ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(phrase, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                IconButton(onClick = {
-                                    phrasesList = phrasesList.toMutableList().also { it.removeAt(index) }
-                                    settings.setPhrases(phrasesList)
-                                }) {
-                                    Icon(Icons.Filled.Close, contentDescription = "حذف")
-                                }
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = newPhrase,
-                                onValueChange = { newPhrase = it },
-                                singleLine = true,
-                                label = { Text("جمله‌ی جدید") },
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(onClick = {
-                                val text = newPhrase.trim()
-                                if (text.isNotEmpty()) {
-                                    phrasesList = phrasesList + text
-                                    settings.setPhrases(phrasesList)
-                                    newPhrase = ""
-                                }
-                            }) {
-                                Icon(Icons.Filled.Add, contentDescription = "افزودن")
-                            }
-                        }
-                    }
-                }
-
-                SectionLabel("کد روی برنامه‌های دیگر")
-                var overlayOn by remember { mutableStateOf(settings.overlayCodes()) }
-                val overlayContext = LocalContext.current
-                SettingsCard {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("کد بانک روی همه‌ی برنامه‌ها", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                "وقتی کد بیاید، کادر کپی روی برنامه‌های دیگر ظاهر می‌شود",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = overlayOn,
-                            onCheckedChange = { on ->
-                                overlayOn = on
-                                settings.setOverlayCodes(on)
-                                if (on && !OverlayCode.canShow(overlayContext)) {
-                                    overlayContext.startActivity(
-                                        Intent(
-                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                            Uri.parse("package:com.hisms.app")
-                                        )
-                                    )
-                                }
-                            }
-                        )
-                    }
-                }
-
-                SectionLabel("وضعیت اعلان‌ها")
-                val notifStatusContext = LocalContext.current
-                val notifChannelId = "incoming_sms_v2"
-                val notifEnabled = NotificationManagerCompat.from(notifStatusContext).areNotificationsEnabled()
-                val notifChannel = if (Build.VERSION.SDK_INT >= 26) {
-                    notifStatusContext.getSystemService(NotificationManager::class.java)?.getNotificationChannel(notifChannelId)
-                } else null
-                val notifImportance = notifChannel?.importance ?: -1
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(
-                            if (notifEnabled) "اعلان‌های Hisms روشن‌اند" else "اعلان‌های Hisms خاموش‌اند",
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            when {
-                                notifImportance == -1 -> "کانال پیام‌ها هنوز ساخته نشده؛ یک پیام دریافت کن"
-                                notifImportance >= NotificationManager.IMPORTANCE_HIGH -> "اهمیت کانال: بالا (پاپ‌آپ ممکن است)"
-                                else -> "اهمیت کانال پایین است؛ پاپ‌آپ نمی‌آید"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(onClick = {
-                            val intent = if (Build.VERSION.SDK_INT >= 26) {
-                                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, notifStatusContext.packageName)
-                                    .putExtra(Settings.EXTRA_CHANNEL_ID, notifChannelId)
-                            } else {
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                    .setData(Uri.parse("package:" + notifStatusContext.packageName))
-                            }
-                            notifStatusContext.startActivity(intent)
-                        }) { Text("باز کردن تنظیمات اعلان") }
                     }
                 }
 
@@ -642,8 +410,318 @@ fun SettingsScreen(
                 }
             }
 
+            "phrases" -> {
+                PageHeader("جملات آماده") { page = "main" }
+                SectionLabel("جملات آماده")
+                var phrasesList by remember { mutableStateOf(settings.phrases()) }
+                var newPhrase by remember { mutableStateOf("") }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        phrasesList.forEachIndexed { index, phrase ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(phrase, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                IconButton(onClick = {
+                                    phrasesList = phrasesList.toMutableList().also { it.removeAt(index) }
+                                    settings.setPhrases(phrasesList)
+                                }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "حذف")
+                                }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = newPhrase,
+                                onValueChange = { newPhrase = it },
+                                singleLine = true,
+                                label = { Text("جمله‌ی جدید") },
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = {
+                                val text = newPhrase.trim()
+                                if (text.isNotEmpty()) {
+                                    phrasesList = phrasesList + text
+                                    settings.setPhrases(phrasesList)
+                                    newPhrase = ""
+                                }
+                            }) {
+                                Icon(Icons.Filled.Add, contentDescription = "افزودن")
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            "permissions" -> {
+                PageHeader("مجوزها") { page = "main" }
+                SectionLabel("اجازه‌ها")
+                val permContext = LocalContext.current
+                val permOwner = LocalLifecycleOwner.current
+                var permTick by remember { mutableStateOf(0) }
+                DisposableEffect(permOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) permTick++
+                    }
+                    permOwner.lifecycle.addObserver(observer)
+                    onDispose { permOwner.lifecycle.removeObserver(observer) }
+                }
+                val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                    permTick++
+                }
+                val currentTick = permTick
+                fun hasPerm(p: String): Boolean =
+                    ContextCompat.checkSelfPermission(permContext, p) == PackageManager.PERMISSION_GRANTED
+                val smsGranted = listOf(
+                    android.Manifest.permission.READ_SMS,
+                    android.Manifest.permission.SEND_SMS,
+                    android.Manifest.permission.RECEIVE_SMS
+                ).all { hasPerm(it) }
+                val contactsGranted = hasPerm(android.Manifest.permission.READ_CONTACTS)
+                val phoneGranted = hasPerm(android.Manifest.permission.READ_PHONE_STATE)
+                val locationGranted = hasPerm(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                val notifGranted = Build.VERSION.SDK_INT < 33 ||
+                    hasPerm(android.Manifest.permission.POST_NOTIFICATIONS)
+                val overlayGranted = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(permContext)
+
+                // (title, why it is needed, granted, what to do)
+                val permRows = listOf(
+                    Triple("پیامک", "خواندن، ارسال و دریافت پیامک", smsGranted) to {
+                        permLauncher.launch(arrayOf(
+                            android.Manifest.permission.READ_SMS,
+                            android.Manifest.permission.SEND_SMS,
+                            android.Manifest.permission.RECEIVE_SMS
+                        ))
+                    },
+                    Triple("مخاطبین", "نمایش نام به‌جای شماره", contactsGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.READ_CONTACTS))
+                    },
+                    Triple("سیم‌کارت", "انتخاب سیم برای ارسال", phoneGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.READ_PHONE_STATE))
+                    },
+                    Triple("اعلان‌ها", "نمایش پیام‌های جدید", notifGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
+                    },
+                    Triple("نمایش روی برنامه‌های دیگر", "کادر کد بانک", overlayGranted) to {
+                        permContext.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + permContext.packageName))
+                        )
+                    },
+                    Triple("موقعیت", "فقط برای ارسال موقعیت مکانی", locationGranted) to {
+                        permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION))
+                    }
+                )
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        permRows.forEach { (info, action) ->
+                            val (title, why, granted) = info
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        why,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (granted) {
+                                    Text("داده شده", color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    TextButton(onClick = action) { Text("اجازه بده") }
+                                }
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            "categories" -> {
+                PageHeader("دسته‌بندی‌ها") { page = "main" }
+                SectionLabel("دسته‌بندی‌ها")
+                SettingsCard {
+                    SwitchRow(Icons.Filled.FilterList, Color(0xFF3B82F6), "نوار دسته‌بندی بالای پیام‌ها", settings.showCategoryChips) {
+                        settings.showCategoryChips = it
+                    }
+                    SwitchRow(Icons.Filled.Notifications, Color(0xFFEF5350), "تعداد خوانده‌نشده روی گفتگوها", settings.showUnreadBadge) {
+                        settings.setShowUnreadBadge(it)
+                    }
+                }
+
+                SectionLabel("دسته‌ها: ترتیب و نمایش")
+                var chipOrderState by remember {
+                    mutableStateOf((settings.chipOrder() + InboxFilter.entries.map { it.name }).distinct())
+                }
+                var chipEnabled by remember {
+                    mutableStateOf(InboxFilter.entries.associate { it.name to settings.chipEnabled(it.name) })
+                }
+                val rowPx = with(LocalDensity.current) { 60.dp.toPx() }
+                var dragName by remember { mutableStateOf<String?>(null) }
+                var dragY by remember { mutableStateOf(0f) }
+                SettingsCard {
+                    chipOrderState
+                        .filter { it != InboxFilter.ALL.name && it != InboxFilter.ARCHIVED.name }
+                        .forEach { name ->
+                            val label = InboxFilter.valueOf(name).label
+                            val enabled = chipEnabled[name] ?: true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer { translationY = if (dragName == name) dragY else 0f }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Filled.DragHandle,
+                                    contentDescription = "جابه‌جایی",
+                                    modifier = Modifier.pointerInput(name) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                dragName = name
+                                                dragY = 0f
+                                            },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                dragY += amount.y
+                                                val current = chipOrderState.indexOf(name)
+                                                if (dragY > rowPx && current < chipOrderState.lastIndex) {
+                                                    val list = chipOrderState.toMutableList()
+                                                    java.util.Collections.swap(list, current, current + 1)
+                                                    chipOrderState = list
+                                                    settings.setChipOrder(list)
+                                                    dragY -= rowPx
+                                                } else if (dragY < -rowPx && current > 0) {
+                                                    val list = chipOrderState.toMutableList()
+                                                    java.util.Collections.swap(list, current, current - 1)
+                                                    chipOrderState = list
+                                                    settings.setChipOrder(list)
+                                                    dragY += rowPx
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                dragName = null
+                                                dragY = 0f
+                                            },
+                                            onDragCancel = {
+                                                dragName = null
+                                                dragY = 0f
+                                            }
+                                        )
+                                    }
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    if (enabled) "فعال" else "غیرفعال",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (enabled) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .border(
+                                            1.dp,
+                                            if (enabled) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.outline,
+                                            RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            val newValue = !enabled
+                                            chipEnabled = chipEnabled + (name to newValue)
+                                            settings.setChipEnabled(name, newValue)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                }
+
+            }
+
             "notifications" -> {
                 PageHeader("اعلان‌ها") { page = "main" }
+                SectionLabel("کد روی برنامه‌های دیگر")
+                var overlayOn by remember { mutableStateOf(settings.overlayCodes()) }
+                val overlayContext = LocalContext.current
+                SettingsCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("کد بانک روی همه‌ی برنامه‌ها", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "وقتی کد بیاید، کادر کپی روی برنامه‌های دیگر ظاهر می‌شود",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = overlayOn,
+                            onCheckedChange = { on ->
+                                overlayOn = on
+                                settings.setOverlayCodes(on)
+                                if (on && !OverlayCode.canShow(overlayContext)) {
+                                    overlayContext.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:com.hisms.app")
+                                        )
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+
+                SectionLabel("وضعیت اعلان‌ها")
+                val notifStatusContext = LocalContext.current
+                val notifChannelId = "incoming_sms_v2"
+                val notifEnabled = NotificationManagerCompat.from(notifStatusContext).areNotificationsEnabled()
+                val notifChannel = if (Build.VERSION.SDK_INT >= 26) {
+                    notifStatusContext.getSystemService(NotificationManager::class.java)?.getNotificationChannel(notifChannelId)
+                } else null
+                val notifImportance = notifChannel?.importance ?: -1
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            if (notifEnabled) "اعلان‌های Hisms روشن‌اند" else "اعلان‌های Hisms خاموش‌اند",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            when {
+                                notifImportance == -1 -> "کانال پیام‌ها هنوز ساخته نشده؛ یک پیام دریافت کن"
+                                notifImportance >= NotificationManager.IMPORTANCE_HIGH -> "اهمیت کانال: بالا (پاپ‌آپ ممکن است)"
+                                else -> "اهمیت کانال پایین است؛ پاپ‌آپ نمی‌آید"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = {
+                            val intent = if (Build.VERSION.SDK_INT >= 26) {
+                                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, notifStatusContext.packageName)
+                                    .putExtra(Settings.EXTRA_CHANNEL_ID, notifChannelId)
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:" + notifStatusContext.packageName))
+                            }
+                            notifStatusContext.startActivity(intent)
+                        }) { Text("باز کردن تنظیمات اعلان") }
+                    }
+                }
+
                 SettingsCard {
                     SwitchRow(Icons.Filled.Notifications, notifyColor, "اعلان پیام جدید", settings.notificationsEnabled) {
                         settings.notificationsEnabled = it
@@ -661,15 +739,31 @@ fun SettingsScreen(
 
             "messages" -> {
                 PageHeader("پیام‌ها") { page = "main" }
+                SectionLabel("تأخیر در ارسال")
+                var sendDelayUi by remember { mutableStateOf(settings.sendDelay()) }
                 SettingsCard {
-                    SwitchRow(Icons.Filled.Done, messagesColor, "گزارش تحویل پیام", settings.deliveryReports) {
-                        settings.deliveryReports = it
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(
+                            "وقتی تأخیر روشن است، با زدن ارسال یک دایره پر می‌شود؛ با زدن دوباره‌ی همان دکمه پیام ارسال نمی‌شود.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(0 to "آنی", 3 to "۳ ثانیه", 5 to "۵ ثانیه", 10 to "۱۰ ثانیه").forEach { (secs, label) ->
+                                FilterChip(
+                                    selected = sendDelayUi == secs,
+                                    onClick = {
+                                        sendDelayUi = secs
+                                        settings.setSendDelay(secs)
+                                    },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
                     }
                 }
-            }
-
-            "privacy" -> {
-                PageHeader("حریم خصوصی") { page = "main" }
+                Spacer(Modifier.height(12.dp))
                 SettingsCard {
                     var twoTicks by remember { mutableStateOf(settings.tickStyle() == 2) }
                     Row(
@@ -677,7 +771,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("نمایش با دو تیک", style = MaterialTheme.typography.bodyLarge)
+                            Text("استفاده از تیک به‌جای متن وضعیت پیامک", style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "خاموش: متن «ارسال شد / تحویل داده شد» — روشن: ✓ و ✓✓",
                                 style = MaterialTheme.typography.bodySmall,
@@ -691,6 +785,45 @@ fun SettingsScreen(
                                 settings.setTickStyle(if (it) 2 else 0)
                             }
                         )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SwitchRow(Icons.Filled.DoneAll, messagesColor, "گزارش تحویل پیام", settings.deliveryReports) {
+                        settings.deliveryReports = it
+                    }
+                }
+            }
+
+            "privacy" -> {
+                PageHeader("حریم خصوصی") { page = "main" }
+                val remoteContext = LocalContext.current
+                SectionLabel("کنترل از کامپیوتر (شبکه‌ی Wi‑Fi)")
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("فعال باشد", modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = RemoteServer.running,
+                                onCheckedChange = { on ->
+                                    runCatching { if (on) RemoteServer.start(remoteContext) else RemoteServer.stop() }
+                                }
+                            )
+                        }
+                        if (RemoteServer.running) {
+                            Spacer(Modifier.height(10.dp))
+                            Text("نشانی: http://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
+                            Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
+                            val connected = RemoteServer.connectedIp
+                            if (connected != null) {
+                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("متصل: $connected", modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { RemoteServer.disconnect() }) { Text("قطع اتصال") }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -745,11 +878,10 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(R.mipmap.ic_launcher),
+                        painter = painterResource(R.drawable.hisms_logo),
                         contentDescription = null,
                         modifier = Modifier
-                            .size(96.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .size(width = 180.dp, height = 90.dp)
                     )
                     Spacer(Modifier.height(12.dp))
                     Text("Hisms", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -772,7 +904,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .clickable {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/i-hamed/hisms/issues"))
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jabbarih/hisms/issues"))
                                 )
                             }
                             .padding(horizontal = 24.dp, vertical = 14.dp),
@@ -816,11 +948,9 @@ private fun DefaultAppHeader(isDefault: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
-            painter = painterResource(R.mipmap.ic_launcher),
+            painter = painterResource(R.drawable.hisms_logo),
             contentDescription = null,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
+            modifier = Modifier.size(width = 96.dp, height = 48.dp)
         )
         Spacer(Modifier.width(16.dp))
         Column {
@@ -965,10 +1095,14 @@ private fun AccentDot(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(main, light)))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
+            // top half: the day colour, bottom half: the night colour
+            Column(modifier = Modifier.matchParentSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().background(light))
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().background(lerp(main, Color.Black, 0.55f)))
+            }
             if (selected) {
                 Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
             }

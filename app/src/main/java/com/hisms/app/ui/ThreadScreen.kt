@@ -1,5 +1,13 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Star
+import com.hisms.app.ShareInbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material.icons.filled.Search
@@ -235,21 +243,27 @@ fun ThreadScreen(
             sentId = newestId
         }
         lastNewest = newestId
-        if (followBottom) {
+        if (followBottom && scrollToId == null) {
             listState.scrollToItem(0)
         } else {
             newCount++
         }
     }
     LaunchedEffect(inputFocused) {
-        if (inputFocused && followBottom) listState.scrollToItem(0)
+        if (inputFocused && followBottom && scrollToId == null) listState.scrollToItem(0)
     }
 
     LaunchedEffect(scrollToId, rows.size) {
         val id = scrollToId ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it is SmsMessage && it.id == id }
-        if (index < 0) return@LaunchedEffect
-        listState.animateScrollToItem(index)
+        if (index < 0) {
+            // The message is not loaded yet. Keep the request while the list changes (this effect restarts
+            // on every change); give up only after a few seconds, so the newest-message scroll comes back.
+            kotlinx.coroutines.delay(4000)
+            onScrolled()
+            return@LaunchedEffect
+        }
+        listState.scrollToItem(index)
         flashId = id
         onScrolled()
     }
@@ -271,6 +285,18 @@ fun ThreadScreen(
     var actionMsg by remember { mutableStateOf<SmsMessage?>(null) }
     var localSearch by remember { mutableStateOf(false) }
     var localQuery by remember { mutableStateOf("") }
+    var pendingSend by remember { mutableStateOf(false) }
+    var starBurstId by remember { mutableStateOf<Long?>(null) }
+    var infoId by remember { mutableStateOf<Long?>(null) }
+    val rowBounds = remember { mutableStateMapOf<Long, androidx.compose.ui.geometry.Rect>() }
+    LaunchedEffect(starBurstId) {
+        if (starBurstId != null) {
+            kotlinx.coroutines.delay(1000)
+            starBurstId = null
+        }
+    }
+    val sendRing = remember { Animatable(0f) }
+    val ringColor = MaterialTheme.colorScheme.primary
     var starred by remember { mutableStateOf(appSettings.starredMessageIds()) }
     val focusManager = LocalFocusManager.current
 
@@ -427,16 +453,15 @@ fun ThreadScreen(
                             else if (msg.id == flashId) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             else Color.Transparent
                         )
+                        .onGloballyPositioned { rowBounds[msg.id] = it.boundsInWindow() }
                         .combinedClickable(
                             onClick = {
                                 if (selecting) {
                                     selection = if (isSelected) selection - msg.id else selection + msg.id
-                                } else {
-                                    actionMsg = msg
                                 }
                             },
                             onLongClick = {
-                                selection = if (isSelected) selection - msg.id else selection + msg.id
+                                if (!selecting) actionMsg = msg
                             }
                         )
                         .padding(horizontal = 4.dp),
@@ -463,7 +488,9 @@ fun ThreadScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         Column {
                             SendEffect(animate = msg.id == sentId) {
-                                MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle())
+                                StarBurst(active = msg.id == starBurstId) {
+                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = infoId == msg.id, onTap = { infoId = if (infoId == msg.id) null else msg.id })
+                                }
                             }
                             if (otpCode != null) {
                                 CodeChip(code = otpCode, onCopy = {
@@ -493,7 +520,7 @@ fun ThreadScreen(
                 )
             }
             val expanded = canReply && (draft.isNotEmpty() || inputFocused || showPlus || showEmoji || expandAndFocus)
-            LaunchedEffect(expanded) { if (followBottom) listState.scrollToItem(0) }
+            LaunchedEffect(expanded) { if (followBottom && scrollToId == null) listState.scrollToItem(0) }
             LaunchedEffect(expandAndFocus) {
                 if (expandAndFocus) {
                     kotlinx.coroutines.delay(60)
@@ -501,7 +528,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            if (!atBottomNow) {
+            AnimatedVisibility(visible = !atBottomNow, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -582,7 +609,12 @@ fun ThreadScreen(
                     if (showEmoji) {
                         Icon(Icons.Filled.Keyboard, contentDescription = "کیبورد")
                     } else {
-                        Text("🙂", fontSize = 22.sp)
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.hisms.app.R.drawable.emoji_smile),
+                            contentDescription = "اموجی",
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
                     }
                 }
                 if (sims.size > 1) {
@@ -610,19 +642,56 @@ fun ThreadScreen(
                     }
                 }
                     Spacer(Modifier.weight(1f))
-                IconButton(onClick = {
+                LaunchedEffect(pendingSend) {
+                    if (pendingSend) {
+                        val secs = appSettings.sendDelay()
+                        sendRing.snapTo(0f)
+                        sendRing.animateTo(1f, tween(secs * 1000, easing = LinearEasing))
+                        if (pendingSend) {
+                            pendingSend = false
+                            val text = draft.trim()
+                            if (text.isNotEmpty()) {
+                                onSend(text, chosenSim)
+                                playSendTone(context)
+                                followBottom = true
+                                scope.launch { listState.scrollToItem(0) }
+                                draft = ""
+                            }
+                        }
+                    }
+                }
+                IconButton(enabled = canReply && sims.isNotEmpty(), onClick = {
+                    if (pendingSend) {
+                        pendingSend = false
+                        return@IconButton
+                    }
                     val text = draft.trim()
                     if (text.isNotEmpty()) {
-                        onSend(text, chosenSim)
-                        playSendTone(context)
+                        if (appSettings.sendDelay() > 0) {
+                            pendingSend = true
+                        } else {
+                            onSend(text, chosenSim)
+                            playSendTone(context)
                             followBottom = true
                             scope.launch { listState.scrollToItem(0) }
-                        draft = ""
+                            draft = ""
+                        }
                     }
                 }) {
+                    if (pendingSend) {
+                        androidx.compose.foundation.Canvas(modifier = Modifier.size(40.dp)) {
+                            drawArc(
+                                color = ringColor,
+                                startAngle = -90f,
+                                sweepAngle = 360f * sendRing.value,
+                                useCenter = false,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+                            )
+                        }
+                    }
                     Icon(
-                        Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "ارسال",
+                        if (pendingSend) Icons.Filled.Close else Icons.AutoMirrored.Filled.Send,
+                        contentDescription = if (pendingSend) "لغو ارسال" else "ارسال",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -649,7 +718,12 @@ fun ThreadScreen(
                         focusManager.clearFocus()
                         showEmoji = true
                     }) {
-                        Text("🙂", fontSize = 22.sp)
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.hisms.app.R.drawable.emoji_smile),
+                            contentDescription = "اموجی",
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
                     }
                     Text(
                         if (canReply) "پیام..." else "این فرستنده شماره ندارد؛ پاسخ داده نمی‌شود",
@@ -759,9 +833,6 @@ fun ThreadScreen(
                                 .weight(1f)
                                 .clickable(onClick = onOpenProfile)
                         )
-                        IconButton(onClick = { localSearch = !localSearch }) {
-                            Icon(Icons.Filled.Search, contentDescription = "جستجو در این گفتگو")
-                        }
                         if (canManage) {
                             IconButton(onClick = onCall) {
                                 Icon(Icons.Filled.Call, contentDescription = "تماس")
@@ -795,6 +866,7 @@ fun ThreadScreen(
     actionMsg?.let { m ->
         MessageActionSheet(
             msg = m,
+            anchor = rowBounds[m.id],
             starred = m.id in starred,
             onDismiss = { actionMsg = null },
             onSelect = {
@@ -802,12 +874,13 @@ fun ThreadScreen(
                 actionMsg = null
             },
             onForward = {
-                shareText(context, m.body)
+                ShareInbox.text = m.body
                 actionMsg = null
             },
             onToggleStar = { on ->
                 appSettings.setStarred(m.threadId, m.id, on)
                 starred = appSettings.starredMessageIds()
+                if (on) starBurstId = m.id
                 actionMsg = null
             },
             onDetails = {
@@ -903,10 +976,11 @@ private fun DayChip(label: String) {
 
 /** Subscription ids of the active SIMs (empty when the permission is missing). */
 private fun activeSims(context: Context): List<Int> = try {
-    context.getSystemService(SubscriptionManager::class.java)
-        ?.activeSubscriptionInfoList
-        ?.map { it.subscriptionId }
-        .orEmpty()
+    val manager = context.getSystemService(SubscriptionManager::class.java) ?: return emptyList()
+    // A SIM that is switched off in the phone is still listed, so it is checked on its own too.
+    manager.activeSubscriptionInfoList.orEmpty()
+        .map { it.subscriptionId }
+        .filter { manager.isActiveSubscriptionId(it) }
 } catch (e: SecurityException) {
     emptyList()
 }
@@ -1046,6 +1120,7 @@ private fun shareText(context: Context, text: String) {
 @Composable
 private fun MessageActionSheet(
     msg: SmsMessage,
+    anchor: androidx.compose.ui.geometry.Rect?,
     starred: Boolean,
     onDismiss: () -> Unit,
     onSelect: () -> Unit,
@@ -1056,13 +1131,43 @@ private fun MessageActionSheet(
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopStart,
+        offset = androidx.compose.ui.unit.IntOffset(
+            (anchor?.left ?: 0f).toInt(),
+            (anchor?.bottom ?: 0f).toInt()
+        ),
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+    ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                SheetItem("انتخاب متن", onSelect)
-                SheetItem("ارسال به...", onForward)
-                SheetItem(if (starred) "حذف ستاره" else "ستاره‌دار کردن") { onToggleStar(!starred) }
-                SheetItem("مشاهده‌ی جزئیات", onDetails)
+            Column(
+                modifier = Modifier
+                    .width(280.dp)
+                    .shadow(10.dp, RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                    .padding(vertical = 8.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    val statusNow = when {
+                        msg.failed -> "ارسال نشد"
+                        msg.isIncoming -> "-"
+                        msg.status == 0 -> "تحویل داده شد"
+                        else -> "ارسال شد"
+                    }
+                    InfoLine("زمان", "${formatDateSmart(msg.timestamp)} - ${formatTime(msg.timestamp)}")
+                    InfoLine("نوع", if (msg.isIncoming) "دریافتی" else "ارسال‌شده")
+                    InfoLine("شماره", ltrText(msg.address))
+                    if (msg.subId >= 0) InfoLine("شناسه‌ی سیم", msg.subId.toString())
+                    InfoLine("وضعیت", statusNow)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1071,10 +1176,18 @@ private fun MessageActionSheet(
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
+                    SheetAction(Icons.Filled.Edit, "انتخاب متن", onSelect)
+                    SheetAction(Icons.Filled.Star, if (starred) "حذف ستاره" else "ستاره‌دار", { onToggleStar(!starred) })
                     SheetAction(Icons.Filled.ContentCopy, "کپی متن", onCopy)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    SheetAction(Icons.AutoMirrored.Filled.Send, "باز ارسال", onForward)
                     SheetAction(Icons.Filled.Share, "اشتراک", onShare)
                     SheetAction(Icons.Filled.Delete, "حذف", onDelete)
                 }
@@ -1210,7 +1323,7 @@ private fun playSendTone(context: Context) {
 private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(animate) {
-        if (animate) progress.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        if (animate) progress.animateTo(1f, tween(260, easing = EasyEase))
     }
     val p = progress.value
     Box(
@@ -1223,5 +1336,39 @@ private fun SendEffect(animate: Boolean, content: @Composable () -> Unit) {
         }
     ) {
         content()
+    }
+}
+
+/** Shows a star that turns and grows over the message for a moment, when the message is starred. */
+@Composable
+private fun StarBurst(active: Boolean, content: @Composable () -> Unit) {
+    val rotation = remember { Animatable(0f) }
+    val scale = remember { Animatable(0f) }
+    LaunchedEffect(active) {
+        if (active) {
+            rotation.snapTo(0f)
+            scale.snapTo(0f)
+            launch { rotation.animateTo(360f, tween(900, easing = FastOutSlowInEasing)) }
+            scale.animateTo(1.2f, tween(350, easing = FastOutSlowInEasing))
+            scale.animateTo(0f, tween(550))
+        }
+    }
+    Box {
+        content()
+        if (active) {
+            Icon(
+                Icons.Filled.Star,
+                contentDescription = null,
+                tint = Color(0xFFFFC107),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(48.dp)
+                    .graphicsLayer {
+                        rotationZ = rotation.value
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
+            )
+        }
     }
 }

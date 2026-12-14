@@ -19,6 +19,12 @@ import com.hisms.app.data.AppSettings
 object Notifications {
 
     private const val CHANNEL_ID = "incoming_sms_v2"
+    private val history = HashMap<String, MutableList<NotificationCompat.MessagingStyle.Message>>()
+
+    /** Called when a conversation's notification is cleared. */
+    fun forget(address: String) {
+        synchronized(history) { history.remove(address) }
+    }
 
     fun ensureChannel(context: Context) {
         val channel = NotificationChannel(
@@ -68,11 +74,21 @@ object Notifications {
             else -> "پیام جدید"
         }
 
+        val me = androidx.core.app.Person.Builder().setName("من").build()
+        val sender = androidx.core.app.Person.Builder().setName(title).setKey(address).build()
+        val recent = synchronized(history) { history.getOrPut(address) { mutableListOf() } }
+        recent.add(NotificationCompat.MessagingStyle.Message(text, System.currentTimeMillis(), sender))
+        while (recent.size > 8) recent.removeAt(0)
+        val messagingStyle = NotificationCompat.MessagingStyle(me)
+            .setConversationTitle(title)
+            .setGroupConversation(false)
+        recent.forEach { messagingStyle.addMessage(it) }
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(messagingStyle)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)

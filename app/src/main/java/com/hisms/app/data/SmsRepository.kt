@@ -16,6 +16,9 @@ import com.hisms.app.sms.SmsSentReceiver
 
 class SmsRepository(private val context: Context) {
 
+    /** A sent message still waiting for the carrier after this long is shown as not sent. */
+    private val WAIT_LIMIT_MS = 5 * 60 * 1000L
+
     fun readAllMessages(): List<SmsMessage> {
         val result = mutableListOf<SmsMessage>()
         val projection = arrayOf(
@@ -37,7 +40,8 @@ class SmsRepository(private val context: Context) {
             null,
             "${Telephony.Sms.DATE} DESC"
         )?.use { cursor ->
-            while (cursor.moveToNext()) {
+            val nowMs = System.currentTimeMillis()
+        while (cursor.moveToNext()) {
                 val body = cursor.getString(3) ?: ""
                 val address = cursor.getString(2) ?: ""
                 val type = cursor.getInt(5)
@@ -51,7 +55,9 @@ class SmsRepository(private val context: Context) {
                     isRead = cursor.getInt(6) == 1,
                     category = Categorizer.categorize(body, address),
                     status = cursor.getInt(7),
-                    failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED,
+                    failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED ||
+                        (type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && nowMs - cursor.getLong(4) > WAIT_LIMIT_MS),
+                    pending = type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && nowMs - cursor.getLong(4) <= WAIT_LIMIT_MS,
                     subId = cursor.getInt(8)
                 )
             }
@@ -131,6 +137,7 @@ class SmsRepository(private val context: Context) {
      * Returns null on success, or a short error message instead of crashing.
      */
     fun sendSms(address: String, body: String, subId: Int = -1): String? {
+        var savedId: Long? = null
         return try {
             val now = System.currentTimeMillis()
             val values = ContentValues().apply {
@@ -138,13 +145,14 @@ class SmsRepository(private val context: Context) {
                 put(Telephony.Sms.BODY, body)
                 put(Telephony.Sms.DATE, now)
                 put(Telephony.Sms.READ, 1)
-                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
                 if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
             }
             // Store first so the message appears in the thread immediately.
             val uri: Uri = context.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, values)
                 ?: return "could not save the message"
             val id = ContentUris.parseId(uri)
+            savedId = id
 
             // Always use the default SIM (simple and reliable).
             val manager = if (subId >= 0) {
@@ -193,6 +201,10 @@ class SmsRepository(private val context: Context) {
             }
             null
         } catch (e: Throwable) {
+            savedId?.let { failedId ->
+                val failed = ContentValues().apply { put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_FAILED) }
+                context.contentResolver.update(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, failedId), failed, null, null)
+            }
             "${e.javaClass.simpleName}: ${e.message ?: "no details"}"
         }
     }
