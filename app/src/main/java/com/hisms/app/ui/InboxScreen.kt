@@ -240,6 +240,7 @@ fun InboxScreen(
     var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val materialNow = LocalMaterialMode.current
     val bgColorNow = MaterialTheme.colorScheme.background
+    val chipFiltersNow = chipOrderState.mapNotNull { n -> InboxFilter.values().firstOrNull { it.name == n.toString() } }.filter { it != InboxFilter.ARCHIVED }
     val unreadTotal = named.count { it.unreadCount > 0 }
     val visible = named
         .filter { conv ->
@@ -500,7 +501,7 @@ fun InboxScreen(
                 EmptyState("پیامی برای نمایش نیست")
             } else {
 
-                val chipKeys = chipOrderState.filter { it != InboxFilter.ARCHIVED }.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
+                val chipKeys = chipFiltersNow.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
                 val currentKey = if (customFilter != null) "cus:$customFilter" else "std:${filter.name}"
                 val dragTotal = remember { floatArrayOf(0f) }
                 LazyColumn(
@@ -648,6 +649,8 @@ fun InboxScreen(
 
 @Composable
 internal fun ChipOrderDialog(order: List<String>, onChange: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val materialNowB = LocalMaterialMode.current
+    val bgColorB = MaterialTheme.colorScheme.background
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("تمام") } },
@@ -682,7 +685,7 @@ private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = this
     .drawWithContent {
         drawContent()
         drawRect(
-            brush = if (materialNow) SolidColor(bgColorNow) else Brush.verticalGradient(
+            brush = if (materialNowB) SolidColor(bgColorB) else Brush.verticalGradient(
                 colors = listOf(Color.Transparent, Color.Black),
                 startY = 0f,
                 endY = height.toPx()
