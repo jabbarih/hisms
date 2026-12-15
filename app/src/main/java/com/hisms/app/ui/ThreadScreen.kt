@@ -312,7 +312,7 @@ fun ThreadScreen(
     val materialNowT = LocalMaterialMode.current
     val wallpaperBitmap = remember(wallpaperFile.lastModified(), materialNowT) {
         if (wallpaperFile.exists() && !materialNowT) {
-            BitmapFactory.decodeFile(wallpaperFile.absolutePath)?.asImageBitmap()
+            decodeWallpaper(wallpaperFile.absolutePath)
         } else {
             null
         }
@@ -1423,4 +1423,14 @@ private fun StarBurst(active: Boolean, content: @Composable () -> Unit) {
             )
         }
     }
+}
+
+/** Reads the chat picture, scaled down so that a very large photo still shows. */
+private fun decodeWallpaper(path: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    val biggest = maxOf(bounds.outWidth, bounds.outHeight)
+    var sample = 1
+    while (biggest / (sample * 2) >= 1600) sample *= 2
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }

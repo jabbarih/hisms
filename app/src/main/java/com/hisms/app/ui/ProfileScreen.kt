@@ -150,9 +150,6 @@ fun ProfileScreen(
             if (showWhatsApp) {
                 ActionIcon(Icons.Filled.Chat, "واتس‌اپ", onWhatsApp, tint = Color(0xFF25D366))
             }
-            if (videoApp != null) {
-                ActionIcon(Icons.Filled.Call, "تماس ویدیویی", onVideoCall)
-            }
             ActionIcon(
                 Icons.Filled.Block,
                 if (isBlocked) "رفع مسدودی" else "مسدود",

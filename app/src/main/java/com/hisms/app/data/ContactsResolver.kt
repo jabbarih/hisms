@@ -37,7 +37,9 @@ class ContactsResolver(private val context: Context) {
                     val id = cursor.getLong(0)
                     val name = cursor.getString(1) ?: continue
                     val number = cursor.getString(2) ?: continue
-                    val photo = cursor.getString(3)
+                    val photo = if (cursor.getString(3) != null) {
+                        ContactsContract.Contacts.CONTENT_URI.buildUpon().appendPath(id.toString()).build().toString()
+                    } else null
                     val entry = byContact.getOrPut(id) { Triple(name, mutableListOf(), photo) }
                     if (phoneKey(number).isNotEmpty() && entry.second.none { phoneKey(it) == phoneKey(number) }) {
                         entry.second.add(number)

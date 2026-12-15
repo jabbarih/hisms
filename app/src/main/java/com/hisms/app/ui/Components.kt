@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import android.content.Context
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
 import androidx.compose.animation.core.tween
 import com.hisms.app.R
 import androidx.compose.animation.core.animateFloat
@@ -434,6 +437,13 @@ fun MessageBubble(
             // emoji-only messages move in the way of their emoji (laughing shakes, crying wobbles, ...)
             val emojiOnlyNow = isEmojiOnly(message.body)
             val motion = if (emojiOnlyNow) emojiMotionOf(message.body) else EmojiMotion.CALM
+            var emojiLive by remember { mutableStateOf(false) }
+            LaunchedEffect(emojiOnlyNow) {
+                if (emojiOnlyNow) {
+                    kotlinx.coroutines.delay(5000L)
+                    emojiLive = true
+                }
+            }
             val spec = emojiSpecOf(motion)
             val motionInf = rememberInfiniteTransition(label = "emojiMotion")
             val tilt by motionInf.animateFloat(
@@ -458,14 +468,17 @@ fun MessageBubble(
                 if (isEmojiOnly(message.body)) pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
             }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
-                Text(
+                val animatedPath = remember(message.body) { emojiAssetFor(context, message.body) }
+                if (emojiOnlyNow && emojiLive && animatedPath != null) {
+                    EmojiAnimation(animatedPath, scale)
+                } else Text(
                     highlightText(linkifiedBody(message.body, context, if (outgoing) Color.White else Blue), highlight),
                     modifier = Modifier.graphicsLayer {
                         val scale = pop.value * heartPulse
                         scaleX = scale
                         scaleY = scale
-                        rotationZ = if (emojiOnlyNow) tilt else 0f
-                        translationY = if (emojiOnlyNow) bounce.dp.toPx() else 0f
+                        rotationZ = if (emojiOnlyNow && emojiLive) tilt else 0f
+                        translationY = if (emojiOnlyNow && emojiLive) bounce.dp.toPx() else 0f
                     },
                     color = textColor,
                     fontSize = if (isEmojiOnly(message.body)) (40f * scale).sp else (16f * scale).sp,
@@ -723,3 +736,42 @@ fun emojiMotionOf(body: String): EmojiMotion {
     if (t.length > cpLen && t[cpLen] == '\uFE0F') key += "\uFE0F"
     return emojiMotionTable[key] ?: emojiMotionTable[key.removeSuffix("\uFE0F")] ?: EmojiMotion.CALM
 }
+
+/**
+ * The animation file for a message that is one emoji alone, e.g. "emoji/1f602.json" or "emoji/2764_fe0f.json".
+ * Returns null when there is no animation for it.
+ */
+private fun emojiAssetFor(context: Context, body: String): String? {
+    val t = body.trim()
+    if (t.isEmpty()) return null
+    val codes = t.codePoints().toArray()
+    val core = codes.filter { it != 0xFE0F }
+    if (core.size != 1) return null
+    val withSelector = codes.joinToString("_") { Integer.toHexString(it) }
+    val plain = core.joinToString("_") { Integer.toHexString(it) }
+    val files = context.assets.list("emoji")?.toSet().orEmpty()
+    for (name in listOf(withSelector, plain)) {
+        if (files.contains("$name.json")) return "emoji/$name.json"
+    }
+    return null
+}
+
+/** Plays a Lottie animation (from the app's assets) inside a WebView with lottie-web. No extra library needed. */
+@Composable
+private fun EmojiAnimation(assetPath: String, scale: Float) {
+    val context = LocalContext.current
+    val json = remember(assetPath) { context.assets.open(assetPath).bufferedReader().use { it.readText() } }
+    AndroidView(
+        modifier = Modifier.size((48f * scale).dp),
+        factory = { ctx ->
+            WebView(ctx).apply {
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                settings.javaScriptEnabled = true
+                loadDataWithBaseURL("file:///android_asset/", emojiPage(json), "text/html", "utf-8", null)
+            }
+        },
+        update = { }
+    )
+}
+
+private fun emojiPage(json: String): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}#a{width:100vw;height:100vh}</style></head><body><div id="a"></div><script src="lottie.min.js"></script><script>lottie.loadAnimation({container:document.getElementById('a'),renderer:'svg',loop:true,autoplay:true,animationData:$json});</script></body></html>"""
