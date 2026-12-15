@@ -9,17 +9,15 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.hisms.app"
-        minSdk = 26
+        applicationId = "com.hisms.beta"
+        minSdk = 23
         targetSdk = 35
-        // GitHub sets GITHUB_RUN_NUMBER and it grows with every run, so each build can update the last one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.1.${versionCode}"
+        versionName = "0.2.${versionCode}-beta"
     }
 
     signingConfigs {
         getByName("debug") {
-            // Same key on every build, so new APKs install over old ones.
             storeFile = file("hisms-debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
@@ -33,11 +31,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            // Removes unused code and resources: this is what makes the APK small.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Same key as the debug build, so each new APK installs over the previous one.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
