@@ -12,6 +12,12 @@
 
     <queries>
         <package android:name="com.whatsapp" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="ir.eitaa.messenger" />
+        <package android:name="ir.bale.messenger" />
+        <package android:name="com.viber.voip" />
+        <package android:name="com.google.android.apps.tachyon" />
+        <package android:name="com.google.android.apps.meetings" />
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />

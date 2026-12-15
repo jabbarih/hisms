@@ -1,6 +1,15 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import com.hisms.app.R
+import com.airbnb.android.lottie.compose.rememberLottieComposition
+import com.airbnb.android.lottie.compose.LottieConstants
+import com.airbnb.android.lottie.compose.LottieCompositionSpec
+import com.airbnb.android.lottie.compose.LottieAnimation
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.spring
@@ -425,13 +434,45 @@ fun MessageBubble(
         ) {
             // emoji-only messages pop in with a springy bounce
             val pop = remember { Animatable(if (isEmojiOnly(message.body)) 0.3f else 1f) }
+            // emoji-only messages move in the way of their emoji (laughing shakes, crying wobbles, ...)
+            val emojiOnlyNow = isEmojiOnly(message.body)
+            val motion = if (emojiOnlyNow) emojiMotionOf(message.body) else EmojiMotion.CALM
+            val spec = emojiSpecOf(motion)
+            val motionInf = rememberInfiniteTransition(label = "emojiMotion")
+            val tilt by motionInf.animateFloat(
+                initialValue = -spec.tiltDeg,
+                targetValue = spec.tiltDeg,
+                animationSpec = infiniteRepeatable(tween(spec.tiltMs, easing = EasyEase), RepeatMode.Reverse),
+                label = "emojiTilt"
+            )
+            val bounce by motionInf.animateFloat(
+                initialValue = 0f,
+                targetValue = -spec.bounceDp,
+                animationSpec = infiniteRepeatable(tween(spec.bounceMs, easing = EasyEase), RepeatMode.Reverse),
+                label = "emojiBounce"
+            )
+            val heartPulse by motionInf.animateFloat(
+                initialValue = 1f,
+                targetValue = if (motion == EmojiMotion.HEART) 1.18f else 1f,
+                animationSpec = infiniteRepeatable(tween(600, easing = EasyEase), RepeatMode.Reverse),
+                label = "emojiHeart"
+            )
             LaunchedEffect(Unit) {
                 if (isEmojiOnly(message.body)) pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
             }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
-                Text(
+                val lottieRes = if (emojiOnlyNow) lottieEmojiRes(message.body) else null
+                if (lottieRes != null) {
+                    LottieEmoji(lottieRes, scale)
+                } else Text(
                     highlightText(linkifiedBody(message.body, context, if (outgoing) Color.White else Blue), highlight),
-                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                    modifier = Modifier.graphicsLayer {
+                        val scale = pop.value * heartPulse
+                        scaleX = scale
+                        scaleY = scale
+                        rotationZ = if (emojiOnlyNow) tilt else 0f
+                        translationY = if (emojiOnlyNow) bounce.dp.toPx() else 0f
+                    },
                     color = textColor,
                     fontSize = if (isEmojiOnly(message.body)) (40f * scale).sp else (16f * scale).sp,
                     lineHeight = if (isEmojiOnly(message.body)) (48f * scale).sp else (24f * scale).sp
@@ -654,4 +695,68 @@ fun SwipeableRow(
             content()
         }
     }
+}
+
+/** How an emoji moves when a message is only emoji. */
+enum class EmojiMotion { LAUGH, CRY, HEART, SURPRISE, ANGRY, CAT, CALM }
+
+private class EmojiSpec(val tiltDeg: Float, val tiltMs: Int, val bounceDp: Float, val bounceMs: Int)
+
+private fun emojiSpecOf(m: EmojiMotion): EmojiSpec = when (m) {
+    EmojiMotion.LAUGH -> EmojiSpec(tiltDeg = 10f, tiltMs = 150, bounceDp = 4f, bounceMs = 150)
+    EmojiMotion.CRY -> EmojiSpec(tiltDeg = 6f, tiltMs = 900, bounceDp = 2f, bounceMs = 1200)
+    EmojiMotion.SURPRISE -> EmojiSpec(tiltDeg = 0f, tiltMs = 500, bounceDp = 10f, bounceMs = 450)
+    EmojiMotion.ANGRY -> EmojiSpec(tiltDeg = 9f, tiltMs = 80, bounceDp = 0f, bounceMs = 80)
+    EmojiMotion.CAT -> EmojiSpec(tiltDeg = 4f, tiltMs = 1000, bounceDp = 6f, bounceMs = 900)
+    EmojiMotion.HEART, EmojiMotion.CALM -> EmojiSpec(tiltDeg = 0f, tiltMs = 800, bounceDp = 2f, bounceMs = 1400)
+}
+
+private val emojiMotionTable: Map<String, EmojiMotion> = buildMap {
+    listOf("😂", "🤣", "😆", "😄", "😁", "😹").forEach { put(it, EmojiMotion.LAUGH) }
+    listOf("😢", "😭", "🥲", "😿", "😥").forEach { put(it, EmojiMotion.CRY) }
+    listOf("❤", "❤️", "💕", "💖", "💗", "💓", "😍", "🥰", "😘").forEach { put(it, EmojiMotion.HEART) }
+    listOf("😮", "😲", "😱", "🙀", "😳").forEach { put(it, EmojiMotion.SURPRISE) }
+    listOf("😡", "😠", "🤬").forEach { put(it, EmojiMotion.ANGRY) }
+    listOf("🐱", "🐈", "😺", "😸", "😻", "😽").forEach { put(it, EmojiMotion.CAT) }
+}
+
+/** The motion for the first emoji of the message. */
+fun emojiMotionOf(body: String): EmojiMotion {
+    val t = body.trim()
+    if (t.isEmpty()) return EmojiMotion.CALM
+    val cpLen = Character.charCount(t.codePointAt(0))
+    var key = t.substring(0, cpLen)
+    if (t.length > cpLen && t[cpLen] == '\uFE0F') key += "\uFE0F"
+    return emojiMotionTable[key] ?: emojiMotionTable[key.removeSuffix("\uFE0F")] ?: EmojiMotion.CALM
+}
+
+/** Animated Noto emoji files shipped with the app, for the emoji that are sent alone. */
+private fun lottieEmojiRes(body: String): Int? {
+    val t = body.trim()
+    if (t.isEmpty()) return null
+    val cpLen = Character.charCount(t.codePointAt(0))
+    // only a single emoji (with or without its variation selector)
+    if (t.length != cpLen && !(t.length == cpLen + 1 && t[cpLen] == '\uFE0F')) return null
+    return when (t.codePointAt(0)) {
+        0x1F602 -> R.raw.emoji_1f602
+        0x1F622 -> R.raw.emoji_1f622
+        0x1F62E -> R.raw.emoji_1f62e
+        0x1F621 -> R.raw.emoji_1f621
+        0x1F60D -> R.raw.emoji_1f60d
+        0x1F62D -> R.raw.emoji_1f62d
+        0x1F495 -> R.raw.emoji_1f495
+        0x1F60E -> R.raw.emoji_1f60e
+        0x1F63A -> R.raw.emoji_1f63a
+        else -> null
+    }
+}
+
+@Composable
+private fun LottieEmoji(rawRes: Int, scale: Float) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(rawRes))
+    LottieAnimation(
+        composition = composition,
+        iterations = LottieConstants.IterateForever,
+        modifier = Modifier.size((48f * scale).dp)
+    )
 }

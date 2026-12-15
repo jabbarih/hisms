@@ -197,6 +197,32 @@ class AppSettings(context: Context) {
         prefs.edit().putString("cat_assign", CustomCategories.encodeAssign(map)).apply()
     }
 
+    /** The Material 3 look: solid colours, no gradients or wallpaper picture. */
+    fun materialMode(): Boolean = prefs.getBoolean("material_mode", false)
+
+    fun setMaterialMode(on: Boolean) {
+        prefs.edit().putBoolean("material_mode", on).apply()
+    }
+
+    /** How much the chat picture is darkened, in percent. */
+    fun wallpaperDim(): Int = prefs.getInt("wall_dim", 0)
+    fun setWallpaperDim(v: Int) { prefs.edit().putInt("wall_dim", v).apply() }
+
+    /** How much the chat picture is blurred, in dp. */
+    fun wallpaperBlur(): Int = prefs.getInt("wall_blur", 0)
+    fun setWallpaperBlur(v: Int) { prefs.edit().putInt("wall_blur", v).apply() }
+
+    /** A background chosen for one contact: contact key -> background number. */
+    fun contactWallpapers(): Map<String, Int> =
+        (prefs.getString("contact_wall", "") ?: "").lines().filter { it.contains('\u001F') }.associate {
+            val p = it.split('\u001F')
+            p[0] to (p[1].toIntOrNull() ?: 0)
+        }
+
+    fun setContactWallpapers(map: Map<String, Int>) {
+        prefs.edit().putString("contact_wall", map.entries.joinToString("\n") { "${it.key}\u001F${it.value}" }).apply()
+    }
+
     /** Saved order of the category chips (names). */
     fun chipOrder(): List<String> =
         prefs.getString("chip_order", "").orEmpty().split(",").filter { it.isNotBlank() }

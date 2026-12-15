@@ -1,0 +1,3 @@
+Animated emoji: Noto Animated Emoji by Google, licensed under CC BY 4.0.
+Source: https://googlefonts.github.io/noto-emoji-animation/
+Lottie files were taken from https://github.com/rbozan/animated-emojis-rs (MIT).

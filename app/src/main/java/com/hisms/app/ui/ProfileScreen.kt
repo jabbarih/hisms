@@ -1,5 +1,10 @@
 package com.hisms.app.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,10 +69,15 @@ fun ProfileScreen(
     muted: Boolean,
     onBack: () -> Unit,
     categoryName: String? = null,
+    wallpaperName: String? = null,
+    onPickWallpaper: () -> Unit = {},
     onPickCategory: () -> Unit = {},
     onCall: () -> Unit,
     onMessage: () -> Unit,
     onViewOrAddContact: () -> Unit,
+    videoApp: String? = null,
+    videoAppLabel: String = "",
+    onVideoCall: () -> Unit = {},
     onToggleBlock: () -> Unit,
     onTogglePin: () -> Unit,
     onToggleArchive: () -> Unit,
@@ -98,7 +108,15 @@ fun ProfileScreen(
                 .padding(6.dp),
             contentAlignment = Alignment.Center
         ) {
-            ContactAvatar(name, photoUri, sizeDp = 124)
+            var showBigPhoto by remember { mutableStateOf(false) }
+            Box(modifier = Modifier.clickable { showBigPhoto = true }) {
+                ContactAvatar(name, photoUri, sizeDp = 124)
+            }
+            if (showBigPhoto) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = { showBigPhoto = false }) {
+                    ContactAvatar(name, photoUri, sizeDp = 320)
+                }
+            }
         }
         Spacer(Modifier.height(14.dp))
         Text(
@@ -132,6 +150,9 @@ fun ProfileScreen(
             if (showWhatsApp) {
                 ActionIcon(Icons.Filled.Chat, "واتس‌اپ", onWhatsApp, tint = Color(0xFF25D366))
             }
+            if (videoApp != null) {
+                ActionIcon(Icons.Filled.Call, "تماس ویدیویی", onVideoCall)
+            }
             ActionIcon(
                 Icons.Filled.Block,
                 if (isBlocked) "رفع مسدودی" else "مسدود",
@@ -162,6 +183,8 @@ fun ProfileScreen(
                 ToggleRow(Icons.Filled.Archive, Color(0xFF10B981), "بایگانی", archived, threadId != null, onToggleArchive)
                 RowDivider()
                 TapRow(Icons.Filled.Menu, Color(0xFF6366F1), "دسته", categoryName ?: "بدون دسته", onPickCategory)
+                RowDivider()
+                TapRow(Icons.Filled.Info, Color(0xFFF59E0B), "پس‌زمینه", wallpaperName ?: "پیش‌فرض", onPickWallpaper)
             }
         }
 

@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import kotlin.math.roundToInt
+import androidx.compose.foundation.horizontalScroll
+import com.hisms.app.data.phoneKey
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.ui.graphics.lerp
@@ -121,6 +124,8 @@ private val accentNames = mapOf(
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    contactList: List<com.hisms.app.data.ContactEntry> = emptyList(),
+    onCategoryAssignChange: (Map<String, String>) -> Unit = {},
     onThemeChange: (String) -> Unit,
     fontScale: Float,
     onFontScaleChange: (Float) -> Unit,
@@ -175,6 +180,30 @@ fun SettingsScreen(
 
             "appearance" -> {
                 PageHeader("ظاهر") { page = "main" }
+                var materialUi by remember { mutableStateOf(settings.materialMode()) }
+                SettingsCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("حالت Material 3", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "رنگ یکدست، بدون گرادیانت و بدون عکس پس‌زمینه. فونت و دسته‌ها می‌مانند.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = materialUi,
+                            onCheckedChange = {
+                                materialUi = it
+                                settings.setMaterialMode(it)
+                            }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
 
                 SectionLabel("حالت نمایش")
                 SettingsCard {
@@ -308,6 +337,29 @@ fun SettingsScreen(
                     }
                 }
 
+                SectionLabel("تنظیم عکس پس‌زمینه")
+                var dimUi by remember { mutableStateOf(settings.wallpaperDim().toFloat()) }
+                var blurUi by remember { mutableStateOf(settings.wallpaperBlur().toFloat()) }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text("کم‌رنگی: ${dimUi.toInt()}٪", style = MaterialTheme.typography.bodyMedium)
+                        Slider(
+                            value = dimUi,
+                            onValueChange = { dimUi = it },
+                            onValueChangeFinished = { settings.setWallpaperDim(dimUi.toInt()) },
+                            valueRange = 0f..80f
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text("تاری: ${blurUi.toInt()} واحد", style = MaterialTheme.typography.bodyMedium)
+                        Slider(
+                            value = blurUi,
+                            onValueChange = { blurUi = it },
+                            onValueChangeFinished = { settings.setWallpaperBlur(blurUi.toInt()) },
+                            valueRange = 0f..20f
+                        )
+                    }
+                }
+
                 SectionLabel("کشیدن روی گفتگو")
                 var swipeOn by remember { mutableStateOf(settings.swipeEnabled()) }
                 SettingsCard {
@@ -365,15 +417,20 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         listOf(
                             0 to Color(0xFF1C1F26),
                             1 to Color(0xFF6D28D9),
                             2 to Color(0xFF064E3B),
                             3 to Color(0xFF1E293B),
-                            4 to Color(0xFF57534E)
+                            4 to Color(0xFF57534E),
+                            5 to Color(0xFF312E81),
+                            6 to Color(0xFF7C2D12),
+                            7 to Color(0xFF881337),
+                            8 to Color(0xFF134E4A)
                         ).forEach { (key, color) ->
                             Box(
                                 modifier = Modifier
@@ -394,9 +451,9 @@ fun SettingsScreen(
                     }
                 }
 
-                SectionLabel("اندازه‌ی متن: ${(fontScale * 100).toInt()}٪")
+                var size by remember { mutableStateOf(fontScale) }
+                SectionLabel("اندازه‌ی متن: ${(size * 100).roundToInt()}٪")
                 SettingsCard {
-                    var size by remember { mutableStateOf(fontScale) }
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Slider(
                             value = size,
@@ -697,6 +754,70 @@ fun SettingsScreen(
                         }
                 }
 
+                SectionLabel("مخاطبین در دسته‌ها")
+                var catSearch by remember { mutableStateOf("") }
+                var pickFor by remember { mutableStateOf<String?>(null) }
+                var assignUi by remember { mutableStateOf(settings.categoryAssignments()) }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        OutlinedTextField(
+                            value = catSearch,
+                            onValueChange = { catSearch = it },
+                            singleLine = true,
+                            label = { Text("جستجوی مخاطب") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        contactList
+                            .filter { c ->
+                                catSearch.isBlank() ||
+                                    c.name.contains(catSearch, ignoreCase = true) ||
+                                    c.numbers.any { it.contains(catSearch) }
+                            }
+                            .take(40)
+                            .forEach { c ->
+                                val key = c.numbers.firstOrNull()?.let { phoneKey(it) }
+                                val catName = customCatsUi.firstOrNull { it.id == key?.let { k -> assignUi[k] } }?.name
+                                    ?: "بدون دسته"
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = key != null) { pickFor = key }
+                                        .padding(vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(c.name, maxLines = 1)
+                                        Text(
+                                            c.numbers.firstOrNull().orEmpty(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        catName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                    }
+                }
+                pickFor?.let { key ->
+                    CategoryPickDialog(
+                        categories = customCatsUi,
+                        current = assignUi[key],
+                        onPick = { id ->
+                            val next = assignUi.toMutableMap()
+                            if (id == null) next.remove(key) else next[key] = id
+                            assignUi = next
+                            settings.setCategoryAssignments(next)
+                            onCategoryAssignChange(next)
+                            pickFor = null
+                        },
+                        onDismiss = { pickFor = null }
+                    )
+                }
             }
 
             "notifications" -> {

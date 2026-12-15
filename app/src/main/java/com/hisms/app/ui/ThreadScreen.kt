@@ -1,5 +1,9 @@
 package com.hisms.app.ui
 
+import com.hisms.app.data.phoneKey
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -306,19 +310,30 @@ fun ThreadScreen(
 
     val wallpaperFile = WallpaperStore.file(context)
     val wallpaperBitmap = remember(wallpaperFile.lastModified()) {
-        if (wallpaperFile.exists()) {
+        if (wallpaperFile.exists() && !LocalMaterialMode.current) {
             BitmapFactory.decodeFile(wallpaperFile.absolutePath)?.asImageBitmap()
         } else {
             null
         }
     }
+    val contactWp = appSettings.contactWallpapers()[phoneKey(address)]
+    val picture = if (contactWp == null && !LocalMaterialMode.current) wallpaperBitmap else null
+    val wallBrush = if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.background)
+        else wallpaperBrush(contactWp ?: appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f)
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (picture != null) {
+            androidx.compose.foundation.Image(
+                bitmap = picture,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(appSettings.wallpaperBlur().dp)
+            )
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = appSettings.wallpaperDim() / 100f)))
+        }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(wallpaperBrush(appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f))
-            .let { m ->
-                if (wallpaperBitmap != null) m.paint(BitmapPainter(wallpaperBitmap), contentScale = ContentScale.Crop) else m
-            }
+            .background(if (picture != null) SolidColor(Color.Transparent) else wallBrush)
     ) {
 
 
@@ -411,8 +426,6 @@ fun ThreadScreen(
             flingBehavior = ScrollableDefaults.flingBehavior(),
             modifier = Modifier
                 .fillMaxSize()
-                // the other messages blur while the message menu is open
-                .blur(if (actionMsg != null) 12.dp else 0.dp)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -459,6 +472,7 @@ fun ThreadScreen(
                             else if (msg.id == flashId) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             else Color.Transparent
                         )
+                        .blur(if (actionMsg != null && actionMsg?.id != msg.id) 12.dp else 0.dp)
                         .onGloballyPositioned { rowBounds[msg.id] = it.boundsInWindow() }
                         .combinedClickable(
                             onClick = {
@@ -650,9 +664,17 @@ fun ThreadScreen(
                     Spacer(Modifier.weight(1f))
                 LaunchedEffect(pendingSend) {
                     if (pendingSend) {
-                        val secs = appSettings.sendDelay()
+                        // the ring follows the real clock: it is full exactly after the chosen seconds
+                        // the chosen number is shown; the real wait is twice that number of seconds
+                        val totalMs = appSettings.sendDelay() * 2000L
+                        val startNs = withFrameNanos { it }
+                        var elapsedMs = 0L
                         sendRing.snapTo(0f)
-                        sendRing.animateTo(1f, tween(secs * 1000, easing = LinearEasing))
+                        while (pendingSend && elapsedMs < totalMs) {
+                            val frameNs = withFrameNanos { it }
+                            elapsedMs = (frameNs - startNs) / 1_000_000L
+                            sendRing.snapTo((elapsedMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f))
+                        }
                         if (pendingSend) {
                             pendingSend = false
                             val text = draft.trim()
@@ -868,6 +890,7 @@ fun ThreadScreen(
         }
 
     }
+    }
 
     actionMsg?.let { m ->
         MessageActionSheet(
@@ -1053,8 +1076,16 @@ private fun wallpaperBrush(key: Int, dark: Boolean): Brush = if (dark) when (key
     2 -> Brush.verticalGradient(listOf(Color(0xFF064E3B), Color(0xFF1E3A8A)))
     3 -> Brush.verticalGradient(listOf(Color(0xFF0F172A), Color(0xFF1E293B)))
     4 -> Brush.verticalGradient(listOf(Color(0xFF3F3A34), Color(0xFF57534E)))
+    5 -> Brush.verticalGradient(listOf(Color(0xFF312E81), Color(0xFF0F172A)))
+    6 -> Brush.verticalGradient(listOf(Color(0xFF7C2D12), Color(0xFF1E1B4B)))
+    7 -> Brush.verticalGradient(listOf(Color(0xFF881337), Color(0xFF1E1B4B)))
+    8 -> Brush.verticalGradient(listOf(Color(0xFF134E4A), Color(0xFF0F172A)))
     else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
 } else when (key) {
+    5 -> Brush.verticalGradient(listOf(Color(0xFFEEF2FF), Color(0xFFFAF5FF)))
+    6 -> Brush.verticalGradient(listOf(Color(0xFFFFF7ED), Color(0xFFFDF2F8)))
+    7 -> Brush.verticalGradient(listOf(Color(0xFFFFE4E6), Color(0xFFF5F3FF)))
+    8 -> Brush.verticalGradient(listOf(Color(0xFFECFDF5), Color(0xFFF0F9FF)))
     1 -> Brush.verticalGradient(listOf(Color(0xFFF0F6FF), Color(0xFFF5F3FF)))
     2 -> Brush.verticalGradient(listOf(Color(0xFFF0FDF8), Color(0xFFF0F7FF)))
     3 -> Brush.verticalGradient(listOf(Color(0xFFF8FAFC), Color(0xFFEEF2F7)))
@@ -1141,7 +1172,18 @@ private fun MessageActionSheet(
         alignment = Alignment.TopStart,
         offset = androidx.compose.ui.unit.IntOffset(
             (anchor?.left ?: 0f).toInt(),
-            (anchor?.bottom ?: 0f).toInt()
+            run {
+                // beside the message: above it when it is in the lower half of the screen, otherwise below it
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val menuHeight = with(density) { 330.dp.toPx() }
+                val screenHeight = with(density) {
+                    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx()
+                }
+                val a = anchor
+                if (a == null) 0
+                else if (a.center.y > screenHeight / 2) (a.top - menuHeight - 8f).toInt().coerceAtLeast(0)
+                else (a.bottom + 8f).toInt()
+            }
         ),
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.PopupProperties(focusable = true)
@@ -1315,13 +1357,16 @@ private fun PlusAction(icon: ImageVector, label: String, enabled: Boolean, onCli
 
 /** Plays the sent sound once, then releases the player. */
 private fun playSendTone(context: Context) {
-    try {
-        val player = android.media.MediaPlayer.create(context, com.hisms.app.R.raw.message_sent) ?: return
-        player.setOnCompletionListener { it.release() }
-        player.start()
-    } catch (e: Exception) {
-        // no sound is fine
-    }
+    // plays half a second after the send, so it does not overlap the screen change
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        try {
+            val player = android.media.MediaPlayer.create(context, com.hisms.app.R.raw.message_sent) ?: return@postDelayed
+            player.setOnCompletionListener { it.release() }
+            player.start()
+        } catch (e: Exception) {
+            // no sound is fine
+        }
+    }, 500L)
 }
 
 /** Plays a short rise-and-fade when a message I sent is added. Older messages are not animated. */

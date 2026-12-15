@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.Font
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -27,6 +28,9 @@ val Pink = Color(0xFFE95C8C)
 val Mint = Color(0xFF2DBF8F)
 val Purple = Color(0xFF8B5CF6)
 
+/** True in the Material 3 mode: no gradients, no wallpaper picture. */
+val LocalMaterialMode = staticCompositionLocalOf { false }
+
 /** Accent colours the user can choose: key -> (main colour, light colour). */
 val accentOptions: List<Pair<String, Pair<Color, Color>>> = listOf(
     "ocean" to (Color(0xFF1E6BFF) to Color(0xFF5CC8FF)),
@@ -43,7 +47,10 @@ private val LocalAccent = staticCompositionLocalOf { accentPair("ocean") }
 
 /** The gradient used on bubbles, selected tabs and buttons. It follows the chosen accent colour. */
 @Composable
+@Composable
 fun brandGradient(): Brush {
+    // in the Material 3 mode the accent is one solid colour, not a gradient
+    if (LocalMaterialMode.current) return SolidColor(MaterialTheme.colorScheme.primary)
     val pair = LocalAccent.current
     return Brush.linearGradient(listOf(pair.first, pair.second))
 }
@@ -104,6 +111,7 @@ fun HismsTheme(
     fontScale: Float = 1f,
     accentKey: String = "ocean",
     fontKey: String = "default",
+    material: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val dark = when (mode) {
@@ -130,7 +138,7 @@ fun HismsTheme(
             onPrimary = Color.White,
             background = Color(0xFFF6F9FF),
             surface = Color.White,
-            surfaceVariant = Color(0xFFE9F0FB),
+            surfaceVariant = Color(0xFFD5DFEF),
             onSurface = Color(0xFF101828),
             onSurfaceVariant = Color(0xFF5B6678),
             onBackground = Color(0xFF101828)
@@ -140,7 +148,8 @@ fun HismsTheme(
     val base = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(base.density, base.fontScale * fontScale),
-        LocalAccent provides pair
+        LocalAccent provides pair,
+        LocalMaterialMode provides material
     ) {
         MaterialTheme(colorScheme = scheme, typography = typographyFor(fontKey)) {
             // The whole app reads right-to-left. English text keeps its own direction (see directionOf).

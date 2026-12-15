@@ -144,3 +144,27 @@ fun CategoryPickDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
 }
+
+/** Background numbers and their names, as used by the chat backgrounds. */
+val wallpaperNames: Map<Int, String> = linkedMapOf(
+    0 to "بی‌رنگ", 1 to "آبی و بنفش", 2 to "سبز", 3 to "سرمه‌ای", 4 to "خاکستری",
+    5 to "نیلی", 6 to "نارنجی", 7 to "گلی", 8 to "فیروزه‌ای"
+)
+
+/** Chooses the background of one conversation (or the default one). */
+@Composable
+fun ContactWallpaperDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("پس‌زمینه‌ی این گفتگو") },
+        text = {
+            Column {
+                TextButton(onClick = { onPick(null) }) { Text(if (current == null) "✓ پیش‌فرض" else "پیش‌فرض") }
+                wallpaperNames.forEach { (key, name) ->
+                    TextButton(onClick = { onPick(key) }) { Text(if (current == key) "✓ $name" else name) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
+}

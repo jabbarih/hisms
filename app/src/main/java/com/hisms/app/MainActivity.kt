@@ -1,5 +1,7 @@
 package com.hisms.app
 
+import com.hisms.app.ui.wallpaperNames
+import com.hisms.app.ui.ContactWallpaperDialog
 import com.hisms.app.ui.CategoryPickDialog
 import com.hisms.app.ui.OnboardingScreen
 import com.hisms.app.ui.easyRoute
@@ -217,6 +219,20 @@ private fun isInstalled(context: Context, packageName: String): Boolean =
         false
     }
 
+/** The first installed app that makes video calls, with its name. */
+private fun installedVideoApp(context: Context): Pair<String, String>? {
+    val apps = listOf(
+        "com.whatsapp" to "واتس‌اپ",
+        "org.telegram.messenger" to "تلگرام",
+        "ir.eitaa.messenger" to "ایتا",
+        "ir.bale.messenger" to "بله",
+        "com.viber.voip" to "وایبر",
+        "com.google.android.apps.tachyon" to "Google Meet",
+        "com.google.android.apps.meetings" to "Google Meet"
+    )
+    return apps.firstOrNull { context.packageManager.getLaunchIntentForPackage(it.first) != null }
+}
+
 /** Opens the WhatsApp chat for this number, using the international format (wa.me). */
 private fun openWhatsApp(context: Context, address: String) {
     val digits = address.filter { it.isDigit() }
@@ -271,7 +287,8 @@ private fun AppRoot() {
         mode = themeMode,
         fontScale = fontScale,
         accentKey = accent,
-        fontKey = font
+        fontKey = font,
+        material = settings.materialMode()
     ) {
         AppContent(
             settings = settings,
@@ -309,6 +326,8 @@ private fun AppContent(
     var pendingScrollId by remember { mutableStateOf<Long?>(null) }
     var pendingQuery by remember { mutableStateOf("") }
     var catAssign by remember { mutableStateOf(settings.categoryAssignments()) }
+    var contactWp by remember { mutableStateOf(settings.contactWallpapers()) }
+    var pickingWallpaperFor by remember { mutableStateOf<String?>(null) }
     var pickingCategoryFor by remember { mutableStateOf<String?>(null) }
     var inboxQuery by rememberSaveable { mutableStateOf("") }
     var inboxSearchOpen by rememberSaveable { mutableStateOf(false) }
@@ -668,6 +687,8 @@ private fun AppContent(
 
                             Route.Settings -> SettingsScreen(
                                 settings = settings,
+                                contactList = contactList,
+                                onCategoryAssignChange = { catAssign = it },
                                 onThemeChange = onThemeChange,
                                 fontScale = settings.fontScale,
                                 onFontScaleChange = onFontScaleChange,
@@ -688,6 +709,20 @@ private fun AppContent(
                                 val name = contactName(contacts, current.address)
                                 val blockedNow = phoneKey(current.address) in blockedKeys
                                 val tid = current.threadId
+                                if (pickingWallpaperFor == current.address) {
+                                    ContactWallpaperDialog(
+                                        current = contactWp[phoneKey(current.address)],
+                                        onPick = { key ->
+                                            val next = contactWp.toMutableMap()
+                                            val k = phoneKey(current.address)
+                                            if (key == null) next.remove(k) else next[k] = key
+                                            contactWp = next
+                                            settings.setContactWallpapers(next)
+                                            pickingWallpaperFor = null
+                                        },
+                                        onDismiss = { pickingWallpaperFor = null }
+                                    )
+                                }
                                 if (pickingCategoryFor == current.address) {
                                     CategoryPickDialog(
                                         categories = settings.customCategories(),
@@ -707,11 +742,22 @@ private fun AppContent(
                                     name = name,
                                     categoryName = settings.customCategories().firstOrNull { it.id == catAssign[phoneKey(current.address)] }?.name,
                                     onPickCategory = { pickingCategoryFor = current.address },
+                                    wallpaperName = contactWp[phoneKey(current.address)]?.let { wallpaperNames[it] },
+                                    onPickWallpaper = { pickingWallpaperFor = current.address },
                                     number = current.address,
                                     photoUri = contactPhotos[phoneKey(current.address)],
                                     hasContact = contactLookupUri(context, current.address) != null,
                                     showWhatsApp = isInstalled(context, "com.whatsapp") && hasWhatsAppProfile(context, current.address),
                                     onWhatsApp = { openWhatsApp(context, current.address) },
+                                    videoApp = installedVideoApp(context)?.first,
+                                    videoAppLabel = installedVideoApp(context)?.second.orEmpty(),
+                                    onVideoCall = {
+                                        val app = installedVideoApp(context)
+                                        if (app != null) {
+                                            if (app.first == "com.whatsapp") openWhatsApp(context, current.address)
+                                            else context.packageManager.getLaunchIntentForPackage(app.first)?.let { context.startActivity(it) }
+                                        }
+                                    },
                                     isBlocked = blockedNow,
                                     threadId = tid,
                                     pinned = tid != null && tid in pinnedIds,

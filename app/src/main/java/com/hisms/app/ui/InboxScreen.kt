@@ -1,5 +1,8 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import com.hisms.app.data.CustomCategory
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.foundation.layout.requiredSize
@@ -494,7 +497,47 @@ fun InboxScreen(
             } else if (visible.isEmpty()) {
                 EmptyState("پیامی برای نمایش نیست")
             } else {
-                // Pinned chats float at the top like stories, in every category.
+
+                val chipKeys = visibleFilters.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
+                val currentKey = if (customFilter != null) "cus:$customFilter" else "std:${filter.name}"
+                val dragTotal = remember { floatArrayOf(0f) }
+                LazyColumn(
+                    state = listState,
+                    flingBehavior = ScrollableDefaults.flingBehavior(),
+                    contentPadding = PaddingValues(bottom = 120.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(chipKeys, currentKey) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragTotal[0] = 0f },
+                                onHorizontalDrag = { change, amount ->
+                                    change.consume()
+                                    dragTotal[0] += amount
+                                },
+                                onDragEnd = {
+                                    val idx = chipKeys.indexOf(currentKey)
+                                    val target = when {
+                                        dragTotal[0] < -120f -> idx + 1
+                                        dragTotal[0] > 120f -> idx - 1
+                                        else -> idx
+                                    }
+                                    if (idx >= 0 && target in chipKeys.indices && target != idx) {
+                                        val key = chipKeys[target]
+                                        if (key.startsWith("std:")) {
+                                            filter = InboxFilter.valueOf(key.removePrefix("std:"))
+                                            customFilter = null
+                                        } else {
+                                            customFilter = key.removePrefix("cus:")
+                                            filter = InboxFilter.ALL
+                                        }
+                                    }
+                                    dragTotal[0] = 0f
+                                }
+                            )
+                        }
+                ) {
+                    item {
+                        // Pinned chats float at the top like stories, in every category.
                 val pinnedConvs = named.filter { it.threadId in pinnedIds }
                 if (pinnedConvs.isNotEmpty()) {
                     LazyRow(
@@ -565,12 +608,7 @@ fun InboxScreen(
                             }
                         }
                     }
-                }
-                LazyColumn(
-                    state = listState,
-                    flingBehavior = ScrollableDefaults.flingBehavior(),
-                    contentPadding = PaddingValues(bottom = 120.dp)
-                ) {
+                }                    }
                     items(visible.filter { it.threadId !in pinnedIds }, key = { it.threadId }) { conv ->
                         val isSelected = conv.threadId in selected
                         SwipeableRow(
@@ -642,7 +680,7 @@ private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = this
     .drawWithContent {
         drawContent()
         drawRect(
-            brush = Brush.verticalGradient(
+            brush = if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.background) else Brush.verticalGradient(
                 colors = listOf(Color.Transparent, Color.Black),
                 startY = 0f,
                 endY = height.toPx()
