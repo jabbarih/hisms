@@ -238,6 +238,8 @@ fun InboxScreen(
     }
 
     var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val materialNow = LocalMaterialMode.current
+    val bgColorNow = MaterialTheme.colorScheme.background
     val unreadTotal = named.count { it.unreadCount > 0 }
     val visible = named
         .filter { conv ->
@@ -498,7 +500,7 @@ fun InboxScreen(
                 EmptyState("پیامی برای نمایش نیست")
             } else {
 
-                val chipKeys = visibleFilters.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
+                val chipKeys = chipOrderState.filter { it != InboxFilter.ARCHIVED }.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
                 val currentKey = if (customFilter != null) "cus:$customFilter" else "std:${filter.name}"
                 val dragTotal = remember { floatArrayOf(0f) }
                 LazyColumn(
@@ -680,7 +682,7 @@ private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = this
     .drawWithContent {
         drawContent()
         drawRect(
-            brush = if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.background) else Brush.verticalGradient(
+            brush = if (materialNow) SolidColor(bgColorNow) else Brush.verticalGradient(
                 colors = listOf(Color.Transparent, Color.Black),
                 startY = 0f,
                 endY = height.toPx()

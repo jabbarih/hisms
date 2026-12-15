@@ -47,7 +47,6 @@ private val LocalAccent = staticCompositionLocalOf { accentPair("ocean") }
 
 /** The gradient used on bubbles, selected tabs and buttons. It follows the chosen accent colour. */
 @Composable
-@Composable
 fun brandGradient(): Brush {
     // in the Material 3 mode the accent is one solid colour, not a gradient
     if (LocalMaterialMode.current) return SolidColor(MaterialTheme.colorScheme.primary)

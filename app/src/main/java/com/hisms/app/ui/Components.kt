@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import androidx.compose.animation.core.tween
 import com.hisms.app.R
 import com.airbnb.android.lottie.compose.rememberLottieComposition
 import com.airbnb.android.lottie.compose.LottieConstants

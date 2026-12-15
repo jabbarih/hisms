@@ -309,8 +309,9 @@ fun ThreadScreen(
     val focusManager = LocalFocusManager.current
 
     val wallpaperFile = WallpaperStore.file(context)
-    val wallpaperBitmap = remember(wallpaperFile.lastModified()) {
-        if (wallpaperFile.exists() && !LocalMaterialMode.current) {
+    val materialNowT = LocalMaterialMode.current
+    val wallpaperBitmap = remember(wallpaperFile.lastModified(), materialNowT) {
+        if (wallpaperFile.exists() && !materialNowT) {
             BitmapFactory.decodeFile(wallpaperFile.absolutePath)?.asImageBitmap()
         } else {
             null
