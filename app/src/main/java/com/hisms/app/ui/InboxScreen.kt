@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -680,8 +681,11 @@ internal fun ChipOrderDialog(order: List<String>, onChange: (List<String>) -> Un
 }
 
 /** Fades the top edge of the list, so messages disappear softly as they scroll up. */
-private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = composed {
+    val materialNowB = LocalMaterialMode.current
+    val bgColorB = MaterialTheme.colorScheme.background
+    this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         drawRect(
@@ -693,6 +697,7 @@ private fun Modifier.fadingTopEdge(height: Dp = 28.dp): Modifier = this
             blendMode = BlendMode.DstIn
         )
     }
+}
 
 @Composable
 private fun MenuAction(label: String, icon: ImageVector, onClick: () -> Unit) {

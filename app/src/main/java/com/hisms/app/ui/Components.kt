@@ -3,10 +3,6 @@ package com.hisms.app.ui
 
 import androidx.compose.animation.core.tween
 import com.hisms.app.R
-import com.airbnb.android.lottie.compose.rememberLottieComposition
-import com.airbnb.android.lottie.compose.LottieConstants
-import com.airbnb.android.lottie.compose.LottieCompositionSpec
-import com.airbnb.android.lottie.compose.LottieAnimation
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -462,10 +458,7 @@ fun MessageBubble(
                 if (isEmojiOnly(message.body)) pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
             }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
-                val lottieRes = if (emojiOnlyNow) lottieEmojiRes(message.body) else null
-                if (lottieRes != null) {
-                    LottieEmoji(lottieRes, scale)
-                } else Text(
+                Text(
                     highlightText(linkifiedBody(message.body, context, if (outgoing) Color.White else Blue), highlight),
                     modifier = Modifier.graphicsLayer {
                         val scale = pop.value * heartPulse
@@ -729,35 +722,4 @@ fun emojiMotionOf(body: String): EmojiMotion {
     var key = t.substring(0, cpLen)
     if (t.length > cpLen && t[cpLen] == '\uFE0F') key += "\uFE0F"
     return emojiMotionTable[key] ?: emojiMotionTable[key.removeSuffix("\uFE0F")] ?: EmojiMotion.CALM
-}
-
-/** Animated Noto emoji files shipped with the app, for the emoji that are sent alone. */
-private fun lottieEmojiRes(body: String): Int? {
-    val t = body.trim()
-    if (t.isEmpty()) return null
-    val cpLen = Character.charCount(t.codePointAt(0))
-    // only a single emoji (with or without its variation selector)
-    if (t.length != cpLen && !(t.length == cpLen + 1 && t[cpLen] == '\uFE0F')) return null
-    return when (t.codePointAt(0)) {
-        0x1F602 -> R.raw.emoji_1f602
-        0x1F622 -> R.raw.emoji_1f622
-        0x1F62E -> R.raw.emoji_1f62e
-        0x1F621 -> R.raw.emoji_1f621
-        0x1F60D -> R.raw.emoji_1f60d
-        0x1F62D -> R.raw.emoji_1f62d
-        0x1F495 -> R.raw.emoji_1f495
-        0x1F60E -> R.raw.emoji_1f60e
-        0x1F63A -> R.raw.emoji_1f63a
-        else -> null
-    }
-}
-
-@Composable
-private fun LottieEmoji(rawRes: Int, scale: Float) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(rawRes))
-    LottieAnimation(
-        composition = composition,
-        iterations = LottieConstants.IterateForever,
-        modifier = Modifier.size((48f * scale).dp)
-    )
 }
