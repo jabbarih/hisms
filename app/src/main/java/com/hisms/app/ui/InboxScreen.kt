@@ -241,6 +241,12 @@ fun InboxScreen(
     }
 
     var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    // the bar gets a little shorter as the list moves away from the top
+    val barVertical by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (listState.firstVisibleItemIndex > 0) 0.dp else 8.dp,
+        animationSpec = androidx.compose.animation.core.tween(300),
+        label = "barVertical"
+    )
     // the small logo in the bar fades in as the big logo scrolls away, and out when the list is back at the top
     val smallLogoAlpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (listState.firstVisibleItemIndex > 0) 1f else 0f,
@@ -333,7 +339,7 @@ fun InboxScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = if (collapsed) 12.dp else 16.dp, vertical = if (collapsed) 6.dp else 0.dp)
+                .padding(horizontal = if (collapsed) 12.dp else 16.dp, vertical = barVertical)
                 .then(
                     if (collapsed) Modifier
                         .clip(RoundedCornerShape(50))
