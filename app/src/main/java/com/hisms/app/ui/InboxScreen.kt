@@ -534,7 +534,7 @@ fun InboxScreen(
                     flingBehavior = ScrollableDefaults.flingBehavior(),
                     contentPadding = PaddingValues(bottom = 120.dp),
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .pointerInput(chipKeys, currentKey, categorySwipe) {
                             if (categorySwipe) detectHorizontalDragGestures(
                                 onDragStart = { dragTotal[0] = 0f },

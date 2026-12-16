@@ -91,6 +91,7 @@ object Notifications {
             .setStyle(messagingStyle)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setColor(android.graphics.Color.parseColor("#6366F1"))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(open)
             .setVisibility(
