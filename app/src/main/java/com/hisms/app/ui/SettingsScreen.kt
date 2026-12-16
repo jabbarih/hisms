@@ -151,6 +151,7 @@ fun SettingsScreen(
     ) {
         when (page) {
             "main" -> {
+                val remoteCtxMain = LocalContext.current
                 val defCtx = LocalContext.current
                 val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
                 if (android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) != defCtx.packageName) {
@@ -882,7 +883,7 @@ fun SettingsScreen(
                             Switch(
                                 checked = RemoteServer.running,
                                 onCheckedChange = { on ->
-                                    runCatching { if (on) RemoteServer.start(remoteContext) else RemoteServer.stop() }
+                                    runCatching { if (on) RemoteServer.start(remoteCtxMain) else RemoteServer.stop() }
                                 }
                             )
                         }

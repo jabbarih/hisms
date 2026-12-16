@@ -426,7 +426,7 @@ fun MessageBubble(
                 .widthIn(max = 280.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .then(
-                    if (emojiOnlyNow) Modifier else if (outgoing) Modifier.background(if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.primaryContainer) else brandGradient())
+                    if (isEmojiOnly(message.body)) Modifier else if (outgoing) Modifier.background(if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.primaryContainer) else brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
                 .graphicsLayer { alpha = if (message.failed) 0.55f else 1f }

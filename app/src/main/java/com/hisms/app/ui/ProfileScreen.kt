@@ -230,6 +230,7 @@ private fun ActionIcon(
     }
 }
 
+@Composable
 private fun ActionIconPainter(
     painter: androidx.compose.ui.graphics.painter.Painter,
     label: String,
