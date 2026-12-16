@@ -1,6 +1,5 @@
 package com.hisms.app.ui
 
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.foundation.rememberScrollState
@@ -156,7 +155,7 @@ fun ContactsScreen(
             }
         }
     }
-        Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },

@@ -1,9 +1,5 @@
 package com.hisms.app.ui
 
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import com.hisms.app.data.phoneKey
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
@@ -300,7 +296,6 @@ fun ThreadScreen(
     var pendingSend by remember { mutableStateOf(false) }
     var starBurstId by remember { mutableStateOf<Long?>(null) }
     var infoId by remember { mutableStateOf<Long?>(null) }
-    val haptic = LocalHapticFeedback.current
     // the date of the message at the top of the screen; it floats there while scrolling, like Telegram
     var floatingDate by remember { mutableStateOf<String?>(null) }
     var floatingVisible by remember { mutableStateOf(false) }
@@ -449,10 +444,6 @@ fun ThreadScreen(
             }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            // a little dimmer chat area in the dark, for night reading
-            if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                Box(modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.18f)))
-            }
 
         LazyColumn(
             state = listState,
@@ -543,7 +534,7 @@ fun ThreadScreen(
                         Column {
                             SendEffect(animate = msg.id == sentId) {
                                 StarBurst(active = msg.id == starBurstId) {
-                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = infoId == msg.id || msg.id == lastOutgoingId, onTap = { infoId = if (infoId == msg.id) null else msg.id }, onLongTap = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (!selecting) actionMsg = msg })
+                                    MessageBubble(msg, textScale, starred = msg.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = infoId == msg.id || msg.id == lastOutgoingId, onTap = { infoId = if (infoId == msg.id) null else msg.id }, onLongTap = { if (!selecting) actionMsg = msg })
                                 }
                             }
                             if (otpCode != null) {
@@ -581,7 +572,7 @@ fun ThreadScreen(
                     .clickable { actionMsg = null }
             )
         }
-        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
+        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         if (!selecting) {
             val hasPhonePermission = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.READ_PHONE_STATE
@@ -740,7 +731,6 @@ fun ThreadScreen(
                             if (text.isNotEmpty()) {
                                 onSend(text, chosenSim)
                                 playSendTone(context)
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 followBottom = true
                                 scope.launch { listState.scrollToItem(0) }
                                 draft = ""
@@ -760,7 +750,6 @@ fun ThreadScreen(
                         } else {
                             onSend(text, chosenSim)
                             playSendTone(context)
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             followBottom = true
                             scope.launch { listState.scrollToItem(0) }
                             draft = ""
@@ -1257,17 +1246,6 @@ private fun MessageActionSheet(
                     .width(280.dp)
                     .shadow(10.dp, RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), RoundedCornerShape(18.dp))
-                    .pointerInput(Unit) {
-                        val dragged = floatArrayOf(0f)
-                        detectVerticalDragGestures(
-                            onDragStart = { dragged[0] = 0f },
-                            onVerticalDrag = { change, amount ->
-                                change.consume()
-                                dragged[0] += amount
-                            },
-                            onDragEnd = { if (dragged[0] > 120f) onDismiss() }
-                        )
-                    }
                     .padding(vertical = 8.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
