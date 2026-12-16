@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.SolidColor
 import android.content.Context
 import androidx.compose.ui.viewinterop.AndroidView
@@ -412,6 +413,12 @@ fun MessageBubble(
     onTap: () -> Unit = {},
     onLongTap: () -> Unit = {}
 ) {
+    var pressed by remember { mutableStateOf(false) }
+    val pressScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f),
+        label = "bubblePress"
+    )
     val context = LocalContext.current
     val outgoing = !message.isIncoming
     val textColor = if (outgoing) Color.White else MaterialTheme.colorScheme.onSurface
@@ -429,7 +436,21 @@ fun MessageBubble(
                     if (isEmojiOnly(message.body)) Modifier else if (outgoing) Modifier.background(if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.primaryContainer) else brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
-                .graphicsLayer { alpha = if (message.failed) 0.55f else 1f }
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        pressed = true
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            pressed = false
+                        }
+                    })
+                }
+                .graphicsLayer {
+                    alpha = if (message.failed) 0.55f else 1f
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .combinedClickable(onClick = onTap, onLongClick = onLongTap)
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {

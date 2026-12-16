@@ -522,10 +522,7 @@ private fun AppContent(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (!isDefaultApp && !bannerDismissed) {
-                    DefaultAppBanner(
-                        onSetDefault = { defaultAppLauncher.launch(DefaultSmsHelper.requestIntent(context)) },
-                        onDismiss = { bannerDismissed = true }
-                    )
+
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

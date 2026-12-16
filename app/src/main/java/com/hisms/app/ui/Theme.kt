@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.Font
@@ -148,7 +149,8 @@ fun HismsTheme(
     CompositionLocalProvider(
         LocalDensity provides Density(base.density, base.fontScale * fontScale),
         LocalAccent provides pair,
-        LocalMaterialMode provides material
+        LocalMaterialMode provides material,
+        LocalContentColor provides scheme.onBackground
     ) {
         MaterialTheme(colorScheme = scheme, typography = typographyFor(fontKey)) {
             // The whole app reads right-to-left. English text keeps its own direction (see directionOf).

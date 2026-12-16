@@ -735,7 +735,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("کد بانک روی همه‌ی برنامه‌ها", style = MaterialTheme.typography.bodyLarge)
+                            Text("نمایش کدها به‌صورت پاپ‌آپ", style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "کد بانک به‌صورت پاپ‌آپ روی برنامه‌های دیگر ظاهر می‌شود",
                                 style = MaterialTheme.typography.bodySmall,
@@ -875,35 +875,6 @@ fun SettingsScreen(
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }
-                val remoteCtxMain = LocalContext.current
-                SectionLabel("کنترل از کامپیوتر (شبکه‌ی Wi‑Fi)")
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("فعال باشد", modifier = Modifier.weight(1f))
-                            Switch(
-                                checked = RemoteServer.running,
-                                onCheckedChange = { on ->
-                                    runCatching { if (on) RemoteServer.start(remoteCtxMain) else RemoteServer.stop() }
-                                }
-                            )
-                        }
-                        if (RemoteServer.running) {
-                            Spacer(Modifier.height(10.dp))
-                            Text("نشانی: https://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
-                            Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
-                            val connected = RemoteServer.connectedIp
-                            if (connected != null) {
-                                Spacer(Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("متصل: $connected", modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { RemoteServer.disconnect() }) { Text("قطع اتصال") }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 SectionLabel("صفحه‌ی قفل")
                 SettingsCard {
                     SwitchRow(Icons.Filled.Lock, privacyColor, "نمایش متن پیام روی صفحه‌ی قفل", settings.lockScreenText) {

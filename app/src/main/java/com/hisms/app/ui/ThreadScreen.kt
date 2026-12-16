@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import com.hisms.app.data.phoneKey
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
@@ -304,8 +305,9 @@ fun ThreadScreen(
         animationSpec = androidx.compose.animation.core.tween(250),
         label = "floatingDate"
     )
-    LaunchedEffect(listState.isScrollInProgress, listState.firstVisibleItemIndex) {
-        val top = rows.getOrNull(listState.firstVisibleItemIndex)
+    val topIndex by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 } }
+    LaunchedEffect(listState.isScrollInProgress, topIndex) {
+        val top = rows.getOrNull(topIndex)
         floatingDate = when (top) {
             is SmsMessage -> dayLabel(top.timestamp)
             is DayMark -> top.label
@@ -449,6 +451,7 @@ fun ThreadScreen(
             flingBehavior = ScrollableDefaults.flingBehavior(),
             modifier = Modifier
                 .fillMaxSize()
+                .blur(if (actionMsg != null) 8.dp else 0.dp)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -1244,6 +1247,17 @@ private fun MessageActionSheet(
                     .width(280.dp)
                     .shadow(10.dp, RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), RoundedCornerShape(18.dp))
+                    .pointerInput(Unit) {
+                        val dragged = floatArrayOf(0f)
+                        detectVerticalDragGestures(
+                            onDragStart = { dragged[0] = 0f },
+                            onVerticalDrag = { change, amount ->
+                                change.consume()
+                                dragged[0] += amount
+                            },
+                            onDragEnd = { if (dragged[0] > 120f) onDismiss() }
+                        )
+                    }
                     .padding(vertical = 8.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
