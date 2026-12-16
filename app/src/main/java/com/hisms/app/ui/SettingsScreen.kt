@@ -875,6 +875,7 @@ fun SettingsScreen(
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }
+                val remoteCtxMain = LocalContext.current
                 SectionLabel("کنترل از کامپیوتر (شبکه‌ی Wi‑Fi)")
                 SettingsCard {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
