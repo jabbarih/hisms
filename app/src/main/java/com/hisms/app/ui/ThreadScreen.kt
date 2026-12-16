@@ -1,6 +1,5 @@
 package com.hisms.app.ui
 
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.imePadding
