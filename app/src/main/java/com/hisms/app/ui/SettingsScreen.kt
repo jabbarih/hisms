@@ -151,6 +151,37 @@ fun SettingsScreen(
     ) {
         when (page) {
             "main" -> {
+                val defCtx = LocalContext.current
+                val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+                if (android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) != defCtx.packageName) {
+                    SettingsCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Hisms پیامک پیش‌فرض نیست", style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "برای دریافت پیام‌ها باید پیش‌فرض باشد",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(onClick = {
+                                val roles = defCtx.getSystemService(android.app.role.RoleManager::class.java)
+                                if (android.os.Build.VERSION.SDK_INT >= 29 && roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_SMS)) {
+                                    defRoleLauncher.launch(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_SMS))
+                                } else {
+                                    defRoleLauncher.launch(
+                                        android.content.Intent(android.provider.Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+                                            .putExtra(android.provider.Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, defCtx.packageName)
+                                    )
+                                }
+                            }) { Text("پیش‌فرض کردن") }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
                 Text(
                     "تنظیمات",
                     style = MaterialTheme.typography.displaySmall,
@@ -176,34 +207,11 @@ fun SettingsScreen(
                     RowDivider()
                     NavRow(Icons.Filled.Info, aboutColor, "درباره", "نسخه و اطلاعات برنامه") { page = "about" }
                 }
+                val remoteContext = LocalContext.current
             }
 
             "appearance" -> {
                 PageHeader("ظاهر") { page = "main" }
-                var materialUi by remember { mutableStateOf(settings.materialMode()) }
-                SettingsCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("حالت Material 3", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                "رنگ یکدست، بدون گرادیانت و بدون عکس پس‌زمینه. فونت و دسته‌ها می‌مانند.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = materialUi,
-                            onCheckedChange = {
-                                materialUi = it
-                                settings.setMaterialMode(it)
-                            }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
 
                 SectionLabel("حالت نمایش")
                 SettingsCard {
@@ -337,79 +345,31 @@ fun SettingsScreen(
                     }
                 }
 
-                SectionLabel("تنظیم عکس پس‌زمینه")
-                var dimUi by remember { mutableStateOf(settings.wallpaperDim().toFloat()) }
-                var blurUi by remember { mutableStateOf(settings.wallpaperBlur().toFloat()) }
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("کم‌رنگی: ${dimUi.toInt()}٪", style = MaterialTheme.typography.bodyMedium)
-                        Slider(
-                            value = dimUi,
-                            onValueChange = { dimUi = it },
-                            onValueChangeFinished = { settings.setWallpaperDim(dimUi.toInt()) },
-                            valueRange = 0f..80f
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("تاری: ${blurUi.toInt()} واحد", style = MaterialTheme.typography.bodyMedium)
-                        Slider(
-                            value = blurUi,
-                            onValueChange = { blurUi = it },
-                            onValueChangeFinished = { settings.setWallpaperBlur(blurUi.toInt()) },
-                            valueRange = 0f..20f
-                        )
-                    }
-                }
-
-                SectionLabel("کشیدن روی گفتگو")
-                var swipeOn by remember { mutableStateOf(settings.swipeEnabled()) }
-                SettingsCard {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("بایگانی و حذف با کشیدن", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                "گفتگو را بکش تا بایگانی یا حذف شود",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = swipeOn,
-                            onCheckedChange = {
-                                swipeOn = it
-                                settings.setSwipeEnabled(it)
-                            }
-                        )
-                    }
-                }
-
-                SectionLabel("عکس پس‌زمینه‌ی گفتگو")
-                val wallpaperContext = LocalContext.current
-                var wallpaperTick by remember { mutableStateOf(0) }
-                val pickWallpaper = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-                    if (uri != null && WallpaperStore.importFrom(wallpaperContext, uri)) wallpaperTick++
-                }
+                SectionLabel("سواپ")
+                var swipeModeUi by remember { mutableStateOf(settings.swipeMode()) }
                 SettingsCard {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(
-                            if (wallpaperTick >= 0 && WallpaperStore.file(wallpaperContext).exists()) "عکس انتخاب شده" else "هنوز عکسی انتخاب نشده",
-                            style = MaterialTheme.typography.bodyMedium,
+                            "وقتی روی گفتگوها می‌کشی چه اتفاقی بیفتد",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { pickWallpaper.launch("image/*") }) { Text("انتخاب عکس") }
-                            TextButton(onClick = {
-                                WallpaperStore.remove(wallpaperContext)
-                                wallpaperTick++
-                            }) { Text("حذف عکس") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0 to "خاموش", 1 to "دسته‌بندی‌ها", 2 to "آرشیو / حذف").forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = swipeModeUi == mode,
+                                    onClick = {
+                                        swipeModeUi = mode
+                                        settings.setSwipeMode(mode)
+                                    },
+                                    label = { Text(label) }
+                                )
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.height(12.dp))
 
                 SectionLabel("کاغذدیواری گفتگو")
                 var wallpaper by remember { mutableStateOf(settings.wallpaper()) }
@@ -436,7 +396,6 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(color)
                                     .border(
                                         if (wallpaper == key) 3.dp else 1.dp,
                                         MaterialTheme.colorScheme.primary,
@@ -446,7 +405,13 @@ fun SettingsScreen(
                                         wallpaper = key
                                         settings.setWallpaper(key)
                                     }
-                            )
+                            ) {
+                                // top half: day, bottom half: night
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth().background(wallpaperDayColor(key)))
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth().background(wallpaperNightColor(key)))
+                                }
+                            }
                         }
                     }
                 }
@@ -754,70 +719,6 @@ fun SettingsScreen(
                         }
                 }
 
-                SectionLabel("مخاطبین در دسته‌ها")
-                var catSearch by remember { mutableStateOf("") }
-                var pickFor by remember { mutableStateOf<String?>(null) }
-                var assignUi by remember { mutableStateOf(settings.categoryAssignments()) }
-                SettingsCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        OutlinedTextField(
-                            value = catSearch,
-                            onValueChange = { catSearch = it },
-                            singleLine = true,
-                            label = { Text("جستجوی مخاطب") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        contactList
-                            .filter { c ->
-                                catSearch.isBlank() ||
-                                    c.name.contains(catSearch, ignoreCase = true) ||
-                                    c.numbers.any { it.contains(catSearch) }
-                            }
-                            .take(40)
-                            .forEach { c ->
-                                val key = c.numbers.firstOrNull()?.let { phoneKey(it) }
-                                val catName = customCatsUi.firstOrNull { it.id == key?.let { k -> assignUi[k] } }?.name
-                                    ?: "بدون دسته"
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(enabled = key != null) { pickFor = key }
-                                        .padding(vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(c.name, maxLines = 1)
-                                        Text(
-                                            c.numbers.firstOrNull().orEmpty(),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(
-                                        catName,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                    }
-                }
-                pickFor?.let { key ->
-                    CategoryPickDialog(
-                        categories = customCatsUi,
-                        current = assignUi[key],
-                        onPick = { id ->
-                            val next = assignUi.toMutableMap()
-                            if (id == null) next.remove(key) else next[key] = id
-                            assignUi = next
-                            settings.setCategoryAssignments(next)
-                            onCategoryAssignChange(next)
-                            pickFor = null
-                        },
-                        onDismiss = { pickFor = null }
-                    )
-                }
             }
 
             "notifications" -> {
@@ -835,7 +736,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("کد بانک روی همه‌ی برنامه‌ها", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "وقتی کد بیاید، کادر کپی روی برنامه‌های دیگر ظاهر می‌شود",
+                                "کد بانک به‌صورت پاپ‌آپ روی برنامه‌های دیگر ظاهر می‌شود",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -858,6 +759,7 @@ fun SettingsScreen(
                     }
                 }
 
+                Spacer(Modifier.height(12.dp))
                 SectionLabel("وضعیت اعلان‌ها")
                 val notifStatusContext = LocalContext.current
                 val notifChannelId = "incoming_sms_v2"
@@ -972,7 +874,6 @@ fun SettingsScreen(
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }
-                val remoteContext = LocalContext.current
                 SectionLabel("کنترل از کامپیوتر (شبکه‌ی Wi‑Fi)")
                 SettingsCard {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -987,7 +888,7 @@ fun SettingsScreen(
                         }
                         if (RemoteServer.running) {
                             Spacer(Modifier.height(10.dp))
-                            Text("نشانی: http://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
+                            Text("نشانی: https://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
                             Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
                             val connected = RemoteServer.connectedIp
                             if (connected != null) {
@@ -1392,4 +1293,28 @@ private fun appVersionName(): String {
     } catch (e: Exception) {
         ""
     }
+}
+
+private fun wallpaperDayColor(key: Int): Color = when (key) {
+    1 -> Color(0xFFF0F6FF)
+    2 -> Color(0xFFF0FDF8)
+    3 -> Color(0xFFF8FAFC)
+    4 -> Color(0xFFFFFBF2)
+    5 -> Color(0xFFEEF2FF)
+    6 -> Color(0xFFFFF7ED)
+    7 -> Color(0xFFFFE4E6)
+    8 -> Color(0xFFECFDF5)
+    else -> Color(0xFFF6F9FF)
+}
+
+private fun wallpaperNightColor(key: Int): Color = when (key) {
+    1 -> Color(0xFF1E3A8A)
+    2 -> Color(0xFF064E3B)
+    3 -> Color(0xFF0F172A)
+    4 -> Color(0xFF3F3A34)
+    5 -> Color(0xFF312E81)
+    6 -> Color(0xFF7C2D12)
+    7 -> Color(0xFF881337)
+    8 -> Color(0xFF134E4A)
+    else -> Color(0xFF0E1420)
 }

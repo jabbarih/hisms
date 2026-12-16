@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.SolidColor
 import android.content.Context
 import androidx.compose.ui.viewinterop.AndroidView
 import android.webkit.WebView
@@ -425,7 +426,7 @@ fun MessageBubble(
                 .widthIn(max = 280.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .then(
-                    if (outgoing) Modifier.background(brandGradient())
+                    if (emojiOnlyNow) Modifier else if (outgoing) Modifier.background(if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.primaryContainer) else brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
                 .graphicsLayer { alpha = if (message.failed) 0.55f else 1f }
@@ -469,21 +470,24 @@ fun MessageBubble(
             }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
                 val animatedPath = remember(message.body) { emojiAssetFor(context, message.body) }
-                if (emojiOnlyNow && emojiLive && animatedPath != null) {
-                    EmojiAnimation(animatedPath, scale)
-                } else Text(
-                    highlightText(linkifiedBody(message.body, context, if (outgoing) Color.White else Blue), highlight),
+                val bodyText: @Composable () -> Unit = {
+                    Text(
+                    highlightText(linkifiedBody(message.body, context, if (outgoing) (if (LocalMaterialMode.current) MaterialTheme.colorScheme.onPrimaryContainer else Color.White) else Blue), highlight),
                     modifier = Modifier.graphicsLayer {
                         val scale = pop.value * heartPulse
                         scaleX = scale
                         scaleY = scale
-                        rotationZ = if (emojiOnlyNow && emojiLive) tilt else 0f
-                        translationY = if (emojiOnlyNow && emojiLive) bounce.dp.toPx() else 0f
+                        rotationZ = if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive) tilt else 0f
+                        translationY = if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive) bounce.dp.toPx() else 0f
                     },
                     color = textColor,
                     fontSize = if (isEmojiOnly(message.body)) (40f * scale).sp else (16f * scale).sp,
                     lineHeight = if (isEmojiOnly(message.body)) (48f * scale).sp else (24f * scale).sp
                 )
+                }
+                if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive && animatedPath != null) {
+                    EmojiAnimation(animatedPath, scale, fallback = bodyText)
+                } else bodyText()
             }
             if (starred) {
                 // a star badge that grows and shrinks with the text size
@@ -758,20 +762,32 @@ private fun emojiAssetFor(context: Context, body: String): String? {
 
 /** Plays a Lottie animation (from the app's assets) inside a WebView with lottie-web. No extra library needed. */
 @Composable
-private fun EmojiAnimation(assetPath: String, scale: Float) {
+private fun EmojiAnimation(assetPath: String, scale: Float, fallback: @Composable () -> Unit) {
     val context = LocalContext.current
     val json = remember(assetPath) { context.assets.open(assetPath).bufferedReader().use { it.readText() } }
-    AndroidView(
-        modifier = Modifier.size((48f * scale).dp),
-        factory = { ctx ->
-            WebView(ctx).apply {
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                settings.javaScriptEnabled = true
-                loadDataWithBaseURL("file:///android_asset/", emojiPage(json), "text/html", "utf-8", null)
-            }
-        },
-        update = { }
-    )
+    var ready by remember(assetPath) { mutableStateOf(false) }
+    Box(modifier = Modifier.size((48f * scale).dp), contentAlignment = Alignment.Center) {
+        if (!ready) fallback()
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    settings.javaScriptEnabled = true
+                    webViewClient = object : android.webkit.WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            ready = true
+                        }
+                    }
+                    loadDataWithBaseURL("file:///android_asset/", emojiPage(json), "text/html", "utf-8", null)
+                }
+            },
+            update = { }
+        )
+    }
 }
 
 private fun emojiPage(json: String): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}#a{width:100vw;height:100vh}</style></head><body><div id="a"></div><script src="lottie.min.js"></script><script>lottie.loadAnimation({container:document.getElementById('a'),renderer:'svg',loop:true,autoplay:true,animationData:$json});</script></body></html>"""
+
+/** Animated emoji on messages. Off for now; set to true to bring them back. */
+private const val EMOJI_ANIMATION_ENABLED = false

@@ -67,6 +67,7 @@ object RemoteServer {
             .setContentTitle("کنترل از کامپیوتر فعال است")
             .setContentText(if (ip != null) "متصل: $ip" else "منتظر جفت‌سازی")
             .setOngoing(true)
+            .addAction(0, "توقف", android.app.PendingIntent.getBroadcast(ctx, 1, android.content.Intent(ctx, RemoteStopReceiver::class.java), android.app.PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(false)
             .build()
         try {
@@ -90,7 +91,7 @@ object RemoteServer {
     fun start(context: Context) {
         if (running) return
         appContext = context.applicationContext
-        val socket = ServerSocket(PORT, 50, localIp()?.let { java.net.InetAddress.getByName(it) })
+        val socket = RemoteTls.serverSocket(context, PORT, localIp())
         server = socket
         pairingCode = newCode()
         running = true

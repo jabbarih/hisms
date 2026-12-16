@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -128,6 +129,7 @@ fun ProfileScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 ltrText(number),
+                modifier = Modifier.clickable { onCopyNumber() },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -148,7 +150,7 @@ fun ProfileScreen(
                 onViewOrAddContact
             )
             if (showWhatsApp) {
-                ActionIcon(Icons.Filled.Chat, "واتس‌اپ", onWhatsApp, tint = Color(0xFF25D366))
+                ActionIconPainter(painterResource(com.hisms.app.R.drawable.ic_whatsapp), "واتس‌اپ", onWhatsApp)
             }
             ActionIcon(
                 Icons.Filled.Block,
@@ -217,6 +219,35 @@ private fun ActionIcon(
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = label, tint = tint)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+    }
+}
+
+private fun ActionIconPainter(
+    painter: androidx.compose.ui.graphics.painter.Painter,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.width(68.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(58.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painter, contentDescription = label, tint = Color.Unspecified)
         }
         Spacer(Modifier.height(6.dp))
         Text(

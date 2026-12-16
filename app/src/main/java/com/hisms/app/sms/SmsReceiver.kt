@@ -8,7 +8,7 @@ import android.provider.Telephony
 import com.hisms.app.data.AppSettings
 import com.hisms.app.data.Categorizer
 import com.hisms.app.data.ContactsResolver
-import com.hisms.app.data.phoneKey
+import com.hisms.app.data.MessageCategory
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,26 +17,28 @@ class SmsReceiver : BroadcastReceiver() {
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         if (parts.isEmpty()) return
 
-        val address = parts.firstNotNullOfOrNull { it.originatingAddress }?.takeIf { it.isNotBlank() } ?: return
+        val address = parts[0].originatingAddress ?: return
         val body = parts.joinToString("") { it.messageBody ?: "" }
         val time = parts[0].timestampMillis
-        val subId = intent.getIntExtra("subscription", intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", -1))
 
         val settings = AppSettings(context)
+        // Blocked senders are dropped: not stored and no notification.
         if (settings.isBlocked(address)) return
 
+        // As the default SMS app we must store the message ourselves.
+        // If this conversation is open on the screen, the message is stored as read.
         val chatOpen = ActiveChat.visible && ActiveChat.address != null &&
-            phoneKey(ActiveChat.address!!) == phoneKey(address)
+            com.hisms.app.data.phoneKey(ActiveChat.address!!) == com.hisms.app.data.phoneKey(address)
         val values = ContentValues().apply {
             put(Telephony.Sms.ADDRESS, address)
             put(Telephony.Sms.BODY, body)
             put(Telephony.Sms.DATE, time)
             put(Telephony.Sms.READ, if (chatOpen) 1 else 0)
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-            if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
         }
         context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
 
+        val isOtp = Categorizer.categorize(body, address) == MessageCategory.OTP
         val code = Categorizer.extractOtp(body)
         val title = ContactsResolver(context).nameFor(address) ?: address
 
@@ -44,7 +46,7 @@ class SmsReceiver : BroadcastReceiver() {
             Notifications.showIncoming(
                 context, title, body, code, settings,
                 address = address,
-                subId = subId
+                subId = intent.getIntExtra("subscription", -1)
             )
         }
     }

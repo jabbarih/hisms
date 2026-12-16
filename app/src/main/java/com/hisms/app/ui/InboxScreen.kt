@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -200,6 +201,7 @@ fun InboxScreen(
     onOpenSearch: () -> Unit = {},
     onMarkAllRead: () -> Unit = {},
     customCategories: List<CustomCategory> = emptyList(),
+    categorySwipe: Boolean = false,
     categoryOf: Map<String, String> = emptyMap(),
     onOpenArchive: () -> Unit,
     onOpenBlocked: () -> Unit,
@@ -394,14 +396,6 @@ fun InboxScreen(
                 )
             }
             }
-            // the logo is the last item, so it sits on the left; it is drawn larger than the bar without changing its height
-            Box(modifier = Modifier.width(120.dp).height(30.dp), contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
-                    contentDescription = "hi SMS",
-                    modifier = Modifier.requiredSize(width = 110.dp, height = 55.dp)
-                )
-            }
         }
         Spacer(Modifier.height(10.dp))
 
@@ -511,8 +505,8 @@ fun InboxScreen(
                     contentPadding = PaddingValues(bottom = 120.dp),
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(chipKeys, currentKey) {
-                            detectHorizontalDragGestures(
+                        .pointerInput(chipKeys, currentKey, categorySwipe) {
+                            if (categorySwipe) detectHorizontalDragGestures(
                                 onDragStart = { dragTotal[0] = 0f },
                                 onHorizontalDrag = { change, amount ->
                                     change.consume()
@@ -540,6 +534,19 @@ fun InboxScreen(
                             )
                         }
                 ) {
+                    item {
+                        // the logo sits in the middle of the empty space at the top; scrolling brings the list up
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.42f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
+                                contentDescription = "hi SMS",
+                                modifier = Modifier.requiredSize(width = 200.dp, height = 100.dp)
+                            )
+                        }
+                    }
                     item {
                         // Pinned chats float at the top like stories, in every category.
                 val pinnedConvs = named.filter { it.threadId in pinnedIds }
@@ -764,7 +771,7 @@ private fun RemoteControlDialog(onDismiss: () -> Unit) {
                 }
                 if (RemoteServer.running) {
                     Spacer(Modifier.height(8.dp))
-                    Text("نشانی: http://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
+                    Text("نشانی: https://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
                     Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
                     val connectedIp = RemoteServer.connectedIp
                     if (connectedIp != null) Text("متصل: $connectedIp")

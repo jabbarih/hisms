@@ -7,13 +7,8 @@
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-    <uses-feature
-        android:name="android.hardware.telephony"
-        android:required="false" />
 
     <queries>
         <package android:name="com.whatsapp" />
@@ -25,9 +20,11 @@
         <package android:name="com.google.android.apps.meetings" />
     </queries>
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="hisms نسخه بتا"
+        android:label="پیام‌ها"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
@@ -51,12 +48,19 @@
                 <data android:scheme="mms" />
                 <data android:scheme="mmsto" />
             </intent-filter>
+                <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" />
+        </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
+            <action android:name="android.intent.action.SENDTO" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="sms" />
+            <data android:scheme="smsto" />
+        </intent-filter>
+    </activity>
 
         <receiver
             android:name=".sms.SmsReceiver"
@@ -89,10 +93,6 @@
             android:name=".sms.CopyCodeReceiver"
             android:exported="false" />
 
-        <receiver
-            android:name=".sms.ReplyReceiver"
-            android:exported="false" />
-
         <service
             android:name=".sms.HeadlessSmsSendService"
             android:exported="true"
@@ -107,6 +107,11 @@
             </intent-filter>
         </service>
 
-    </application>
+        <receiver
+        android:name=".sms.ReplyReceiver"
+        android:exported="false" />
+
+    <receiver android:name=".data.RemoteStopReceiver" android:exported="false" />
+</application>
 
 </manifest>

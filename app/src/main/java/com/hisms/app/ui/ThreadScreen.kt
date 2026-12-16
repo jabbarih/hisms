@@ -296,6 +296,28 @@ fun ThreadScreen(
     var pendingSend by remember { mutableStateOf(false) }
     var starBurstId by remember { mutableStateOf<Long?>(null) }
     var infoId by remember { mutableStateOf<Long?>(null) }
+    // the date of the message at the top of the screen; it floats there while scrolling, like Telegram
+    var floatingDate by remember { mutableStateOf<String?>(null) }
+    var floatingVisible by remember { mutableStateOf(false) }
+    val floatingAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (floatingVisible) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(250),
+        label = "floatingDate"
+    )
+    LaunchedEffect(listState.isScrollInProgress, listState.firstVisibleItemIndex) {
+        val top = rows.getOrNull(listState.firstVisibleItemIndex)
+        floatingDate = when (top) {
+            is SmsMessage -> dayLabel(top.timestamp)
+            is DayMark -> top.label
+            else -> floatingDate
+        }
+        if (listState.isScrollInProgress) {
+            floatingVisible = true
+        } else {
+            kotlinx.coroutines.delay(1200L)
+            floatingVisible = false
+        }
+    }
     val rowBounds = remember { mutableStateMapOf<Long, androidx.compose.ui.geometry.Rect>() }
     LaunchedEffect(starBurstId) {
         if (starBurstId != null) {
@@ -318,7 +340,7 @@ fun ThreadScreen(
         }
     }
     val contactWp = appSettings.contactWallpapers()[phoneKey(address)]
-    val picture = if (contactWp == null && !LocalMaterialMode.current) wallpaperBitmap else null
+    val picture: androidx.compose.ui.graphics.ImageBitmap? = null
     val wallBrush = if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.background)
         else wallpaperBrush(contactWp ?: appSettings.wallpaper(), MaterialTheme.colorScheme.background.luminance() < 0.5f)
     Box(modifier = Modifier.fillMaxSize()) {
@@ -441,7 +463,8 @@ fun ThreadScreen(
                     }
                 },
             reverseLayout = true,
-            contentPadding = PaddingValues(top = 84.dp, bottom = 170.dp)
+            // room for the emoji and attachment panels, so the last message stays above them
+            contentPadding = PaddingValues(top = 84.dp, bottom = if (showEmoji || showPlus) 470.dp else 170.dp)
         ) {
             items(rows, key = { if (it is SmsMessage) it.id else (it as DayMark).key }) { row ->
                 if (row is DayMark) {
@@ -473,7 +496,6 @@ fun ThreadScreen(
                             else if (msg.id == flashId) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             else Color.Transparent
                         )
-                        .blur(if (actionMsg != null && actionMsg?.id != msg.id) 12.dp else 0.dp)
                         .onGloballyPositioned { rowBounds[msg.id] = it.boundsInWindow() }
                         .combinedClickable(
                             onClick = {
@@ -527,6 +549,27 @@ fun ThreadScreen(
             }
         }
 
+        floatingDate?.let { label ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 92.dp)
+                    .graphicsLayer { alpha = floatingAlpha }
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        if (actionMsg != null) {
+            // a soft dark layer behind the menu; a tap on it closes the menu
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .clickable { actionMsg = null }
+            )
+        }
         Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         if (!selecting) {
             val hasPhonePermission = ContextCompat.checkSelfPermission(
@@ -649,7 +692,11 @@ fun ThreadScreen(
                             .clickable { simSub = sims[(index + 1) % sims.size] }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        SimIcon(simColor)
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.hisms.app.R.drawable.ic_sim),
+                            contentDescription = "سیم‌کارت",
+                            modifier = Modifier.size(18.dp)
+                        )
                         Spacer(Modifier.width(6.dp))
                         Text(appSettings.simName(index), style = MaterialTheme.typography.labelSmall, color = simColor)
                     }
@@ -666,8 +713,8 @@ fun ThreadScreen(
                 LaunchedEffect(pendingSend) {
                     if (pendingSend) {
                         // the ring follows the real clock: it is full exactly after the chosen seconds
-                        // the chosen number is shown; the real wait is twice that number of seconds
-                        val totalMs = appSettings.sendDelay() * 2000L
+                        // the real wait is the chosen number of seconds
+                        val totalMs = appSettings.sendDelay() * 1000L
                         val startNs = withFrameNanos { it }
                         var elapsedMs = 0L
                         sendRing.snapTo(0f)
@@ -850,7 +897,9 @@ fun ThreadScreen(
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت")
                         }
-                        ContactAvatar(title, photoUri, sizeDp = 36)
+                        Box(modifier = Modifier.clickable(onClick = onOpenProfile)) {
+                            ContactAvatar(title, photoUri, sizeDp = 36)
+                        }
                         Spacer(Modifier.width(10.dp))
                         Text(
                             title,
@@ -1194,7 +1243,7 @@ private fun MessageActionSheet(
                 modifier = Modifier
                     .width(280.dp)
                     .shadow(10.dp, RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), RoundedCornerShape(18.dp))
                     .padding(vertical = 8.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {

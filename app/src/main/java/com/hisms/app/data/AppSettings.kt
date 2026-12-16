@@ -149,7 +149,14 @@ class AppSettings(context: Context) {
     }
 
     /** Swiping a conversation to archive or delete. */
-    fun swipeEnabled(): Boolean = prefs.getBoolean("swipe_enabled", true)
+    fun swipeEnabled(): Boolean = swipeMode() == 2
+
+    /** 0 = off, 1 = move between categories, 2 = archive / delete on swipe. */
+    fun swipeMode(): Int = prefs.getInt("swipe_mode", if (prefs.getBoolean("swipe_enabled", true)) 2 else 0)
+
+    fun setSwipeMode(mode: Int) {
+        prefs.edit().putInt("swipe_mode", mode).apply()
+    }
 
     fun setSwipeEnabled(on: Boolean) {
         prefs.edit().putBoolean("swipe_enabled", on).apply()
@@ -198,7 +205,7 @@ class AppSettings(context: Context) {
     }
 
     /** The Material 3 look: solid colours, no gradients or wallpaper picture. */
-    fun materialMode(): Boolean = prefs.getBoolean("material_mode", false)
+    fun materialMode(): Boolean = false
 
     fun setMaterialMode(on: Boolean) {
         prefs.edit().putBoolean("material_mode", on).apply()
