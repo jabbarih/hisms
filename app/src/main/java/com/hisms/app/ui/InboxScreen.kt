@@ -540,19 +540,6 @@ fun InboxScreen(
                         }
                 ) {
                     item {
-                        // the logo sits in the middle of the empty space at the top; scrolling brings the list up
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.42f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
-                                contentDescription = "hi SMS",
-                                modifier = Modifier.requiredSize(width = 200.dp, height = 100.dp)
-                            )
-                        }
-                    }
-                    item {
                         // Pinned chats float at the top like stories, in every category.
                 val pinnedConvs = named.filter { it.threadId in pinnedIds }
                 if (pinnedConvs.isNotEmpty()) {
