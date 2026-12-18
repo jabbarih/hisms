@@ -100,7 +100,13 @@ object RemoteServer {
             while (running) {
                 try {
                     val client = socket.accept()
-                    thread(isDaemon = true) { handle(client) }
+                    thread(isDaemon = true) {
+                        try {
+                            handle(client)
+                        } catch (e: Throwable) {
+                            try { client.close() } catch (_: Exception) { }
+                        }
+                    }
                 } catch (e: Exception) {
                     break
                 }

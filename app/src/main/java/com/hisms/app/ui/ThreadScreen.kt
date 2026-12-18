@@ -606,7 +606,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            AnimatedVisibility(visible = !atBottomNow && movingDown, enter = easyEnter, exit = easyExit) {
+            AnimatedVisibility(visible = !atBottomNow && !movingDown, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

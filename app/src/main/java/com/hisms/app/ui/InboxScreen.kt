@@ -1,5 +1,7 @@
 package com.hisms.app.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.SolidColor
@@ -504,24 +506,28 @@ fun InboxScreen(
                 val chipKeys = chipFiltersNow.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
                 val currentKey = if (customFilter != null) "cus:$customFilter" else "std:${filter.name}"
                 val dragTotal = remember { floatArrayOf(0f) }
+                val dragX = remember { androidx.compose.animation.core.Animatable(0f) }
+                val swipeScope = rememberCoroutineScope()
                 LazyColumn(
                     state = listState,
                     flingBehavior = ScrollableDefaults.flingBehavior(),
                     contentPadding = PaddingValues(bottom = 120.dp),
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer { translationX = dragX.value }
                         .pointerInput(chipKeys, currentKey, categorySwipe) {
                             if (categorySwipe) detectHorizontalDragGestures(
                                 onDragStart = { dragTotal[0] = 0f },
                                 onHorizontalDrag = { change, amount ->
                                     change.consume()
                                     dragTotal[0] += amount
+                                    swipeScope.launch { dragX.snapTo(dragTotal[0]) }
                                 },
                                 onDragEnd = {
                                     val idx = chipKeys.indexOf(currentKey)
                                     val target = when {
-                                        dragTotal[0] < -120f -> idx + 1
-                                        dragTotal[0] > 120f -> idx - 1
+                                        dragTotal[0] < -120f -> idx - 1
+                                        dragTotal[0] > 120f -> idx + 1
                                         else -> idx
                                     }
                                     if (idx >= 0 && target in chipKeys.indices && target != idx) {
@@ -534,6 +540,7 @@ fun InboxScreen(
                                             filter = InboxFilter.ALL
                                         }
                                     }
+                                    swipeScope.launch { dragX.animateTo(0f, androidx.compose.animation.core.tween(250)) }
                                     dragTotal[0] = 0f
                                 }
                             )
