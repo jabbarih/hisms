@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import androidx.compose.foundation.shape.CircleShape
 import com.hisms.app.ui.wallpaperNames
 import com.hisms.app.ui.ContactWallpaperDialog
 import com.hisms.app.ui.CategoryPickDialog
@@ -969,12 +970,23 @@ private fun AppContent(
                             onDelete = { confirmDeleteIds = selectedConvs }
                         )
                     } else if (route == Route.Inbox) {
-                        NewMessageBubble(
-                            onClick = { route = Route.Contacts },
+                        Row(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(horizontal = 20.dp, vertical = 28.dp)
-                        )
+                                .padding(horizontal = 20.dp, vertical = 28.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            androidx.compose.material3.SmallFloatingActionButton(
+                                onClick = { route = Route.Search },
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                shape = CircleShape
+                            ) {
+                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = "جستجو")
+                            }
+                            NewMessageBubble(onClick = { route = Route.Contacts })
+                        }
                     }
                 }
             }
