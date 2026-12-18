@@ -281,7 +281,7 @@ object RemoteServer {
             return Response("409 Conflict", "application/json", "{\"ok\":false,\"message\":\"یک درخواست دیگر منتظر تأیید است\"}")
         }
         val ctx = appContext
-        if (ctx != null && AppSettings(ctx).remoteNoConfirm()) {
+        if (ctx != null) {
             val error = SmsRepository(ctx).sendSms(address, text)
             val message = error ?: "ارسال شد"
             return Response("200 OK", "application/json", "{\"ok\":${error == null},\"message\":${jsonString(message)}}")

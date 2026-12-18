@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.roundToInt
 import com.hisms.app.data.phoneKey
 import androidx.compose.foundation.Image
@@ -243,6 +244,16 @@ fun ThreadScreen(
         }
     }
     var showDownBubble by remember { mutableStateOf(false) }
+    // true while the list moves toward the newest message (the bottom); the list is reversed, so the index goes down
+    var movingDown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        var lastPos = Long.MIN_VALUE
+        snapshotFlow { listState.firstVisibleItemIndex.toLong() * 100000L - listState.firstVisibleItemScrollOffset.toLong() }
+            .collect { pos ->
+                if (lastPos != Long.MIN_VALUE && pos != lastPos) movingDown = pos < lastPos
+                lastPos = pos
+            }
+    }
     val newestId = ordered.firstOrNull()?.id
     var sentId by remember { mutableStateOf<Long?>(null) }
     var lastNewest by remember { mutableStateOf<Long?>(null) }
@@ -595,7 +606,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            AnimatedVisibility(visible = !atBottomNow, enter = easyEnter, exit = easyExit) {
+            AnimatedVisibility(visible = !atBottomNow && movingDown, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
