@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.shape.CircleShape
 import com.hisms.app.ui.wallpaperNames
 import com.hisms.app.ui.ContactWallpaperDialog
@@ -983,7 +984,7 @@ private fun AppContent(
                                 contentColor = MaterialTheme.colorScheme.onSurface,
                                 shape = CircleShape
                             ) {
-                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = "جستجو")
+                                androidx.compose.material3.Icon(Icons.Filled.Search, contentDescription = "جستجو")
                             }
                             NewMessageBubble(onClick = { route = Route.Contacts })
                         }
