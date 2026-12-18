@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import kotlin.math.roundToInt
 import com.hisms.app.data.phoneKey
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
@@ -944,6 +945,31 @@ fun ThreadScreen(
     }
     }
 
+    // the pressed message is lifted above the blurred screen, in the same place it was
+    actionMsg?.let { m ->
+        rowBounds[m.id]?.let { b ->
+            val liftedWidth = with(androidx.compose.ui.platform.LocalDensity.current) { b.width.toDp() }
+            androidx.compose.ui.window.Popup(
+                popupPositionProvider = object : androidx.compose.ui.window.PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: androidx.compose.ui.unit.IntRect,
+                        windowSize: androidx.compose.ui.unit.IntSize,
+                        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                        popupContentSize: androidx.compose.ui.unit.IntSize
+                    ): androidx.compose.ui.unit.IntOffset =
+                        androidx.compose.ui.unit.IntOffset(b.left.roundToInt(), b.top.roundToInt())
+                },
+                properties = androidx.compose.ui.window.PopupProperties(focusable = false, clippingEnabled = false)
+            ) {
+                Box(
+                    modifier = Modifier.width(liftedWidth),
+                    contentAlignment = if (m.isIncoming) Alignment.CenterStart else Alignment.CenterEnd
+                ) {
+                    MessageBubble(m, textScale, starred = m.id in starred, highlight = if (localSearch) localQuery else highlight, tickStyle = appSettings.tickStyle(), showInfo = false, onTap = { }, onLongTap = { })
+                }
+            }
+        }
+    }
     actionMsg?.let { m ->
         MessageActionSheet(
             msg = m,
