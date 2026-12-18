@@ -241,6 +241,12 @@ fun InboxScreen(
     }
 
     var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    // the small logo in the bar fades in as the big logo scrolls away, and out when the list is back at the top
+    val smallLogoAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (listState.firstVisibleItemIndex > 0) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(300),
+        label = "smallLogo"
+    )
     val materialNow = LocalMaterialMode.current
     val bgColorNow = MaterialTheme.colorScheme.background
     val chipFiltersNow = chipOrderState.mapNotNull { n -> InboxFilter.values().firstOrNull { it.name == n.toString() } }.filter { it != InboxFilter.ARCHIVED }
@@ -370,6 +376,17 @@ fun InboxScreen(
                 }
             }
             Box(modifier = Modifier.weight(1f)) {
+            if (!showField) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(com.hisms.app.R.drawable.hisms_logo),
+                        contentDescription = "hi SMS",
+                        modifier = Modifier
+                            .requiredSize(width = 110.dp, height = 55.dp)
+                            .graphicsLayer { alpha = smallLogoAlpha }
+                    )
+                }
+            }
             if (showField) {
                 OutlinedTextField(
                     value = query,
