@@ -364,7 +364,7 @@ fun InboxScreen(
                 }
             }
             Spacer(Modifier.width(4.dp))
-            Box(modifier = Modifier.weight(1f)) {
+            Box(modifier = Modifier.weight(1f).height(48.dp)) {
             if (!showField) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Image(
