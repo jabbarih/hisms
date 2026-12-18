@@ -1,7 +1,6 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.SolidColor
 import android.content.Context
 import androidx.compose.ui.viewinterop.AndroidView
@@ -413,12 +412,6 @@ fun MessageBubble(
     onTap: () -> Unit = {},
     onLongTap: () -> Unit = {}
 ) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressScale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f),
-        label = "bubblePress"
-    )
     val context = LocalContext.current
     val outgoing = !message.isIncoming
     val textColor = if (outgoing) Color.White else MaterialTheme.colorScheme.onSurface
@@ -436,79 +429,17 @@ fun MessageBubble(
                     if (isEmojiOnly(message.body)) Modifier else if (outgoing) Modifier.background(if (LocalMaterialMode.current) SolidColor(MaterialTheme.colorScheme.primaryContainer) else brandGradient())
                     else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 )
-                .pointerInput(Unit) {
-                    detectTapGestures(onPress = {
-                        pressed = true
-                        try {
-                            tryAwaitRelease()
-                        } finally {
-                            pressed = false
-                        }
-                    })
-                }
-                .graphicsLayer {
-                    alpha = if (message.failed) 0.55f else 1f
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
+                .graphicsLayer { alpha = if (message.failed) 0.55f else 1f }
                 .combinedClickable(onClick = onTap, onLongClick = onLongTap)
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            // emoji-only messages pop in with a springy bounce
-            val pop = remember { Animatable(if (isEmojiOnly(message.body)) 0.3f else 1f) }
-            // emoji-only messages move in the way of their emoji (laughing shakes, crying wobbles, ...)
-            val emojiOnlyNow = isEmojiOnly(message.body)
-            val motion = if (emojiOnlyNow) emojiMotionOf(message.body) else EmojiMotion.CALM
-            var emojiLive by remember { mutableStateOf(false) }
-            LaunchedEffect(emojiOnlyNow) {
-                if (emojiOnlyNow) {
-                    kotlinx.coroutines.delay(5000L)
-                    emojiLive = true
-                }
-            }
-            val spec = emojiSpecOf(motion)
-            val motionInf = rememberInfiniteTransition(label = "emojiMotion")
-            val tilt by motionInf.animateFloat(
-                initialValue = -spec.tiltDeg,
-                targetValue = spec.tiltDeg,
-                animationSpec = infiniteRepeatable(tween(spec.tiltMs, easing = EasyEase), RepeatMode.Reverse),
-                label = "emojiTilt"
-            )
-            val bounce by motionInf.animateFloat(
-                initialValue = 0f,
-                targetValue = -spec.bounceDp,
-                animationSpec = infiniteRepeatable(tween(spec.bounceMs, easing = EasyEase), RepeatMode.Reverse),
-                label = "emojiBounce"
-            )
-            val heartPulse by motionInf.animateFloat(
-                initialValue = 1f,
-                targetValue = if (motion == EmojiMotion.HEART) 1.18f else 1f,
-                animationSpec = infiniteRepeatable(tween(600, easing = EasyEase), RepeatMode.Reverse),
-                label = "emojiHeart"
-            )
-            LaunchedEffect(Unit) {
-                if (isEmojiOnly(message.body)) pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
-            }
             CompositionLocalProvider(LocalLayoutDirection provides directionOf(message.body)) {
-                val animatedPath = remember(message.body) { emojiAssetFor(context, message.body) }
-                val bodyText: @Composable () -> Unit = {
-                    Text(
+                Text(
                     highlightText(linkifiedBody(message.body, context, if (outgoing) (if (LocalMaterialMode.current) MaterialTheme.colorScheme.onPrimaryContainer else Color.White) else Blue), highlight),
-                    modifier = Modifier.graphicsLayer {
-                        val scale = pop.value * heartPulse
-                        scaleX = scale
-                        scaleY = scale
-                        rotationZ = if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive) tilt else 0f
-                        translationY = if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive) bounce.dp.toPx() else 0f
-                    },
                     color = textColor,
                     fontSize = if (isEmojiOnly(message.body)) (40f * scale).sp else (16f * scale).sp,
                     lineHeight = if (isEmojiOnly(message.body)) (48f * scale).sp else (24f * scale).sp
                 )
-                }
-                if (EMOJI_ANIMATION_ENABLED && emojiOnlyNow && emojiLive && animatedPath != null) {
-                    EmojiAnimation(animatedPath, scale, fallback = bodyText)
-                } else bodyText()
             }
             if (starred) {
                 // a star badge that grows and shrinks with the text size
@@ -728,87 +659,3 @@ fun SwipeableRow(
         }
     }
 }
-
-/** How an emoji moves when a message is only emoji. */
-enum class EmojiMotion { LAUGH, CRY, HEART, SURPRISE, ANGRY, CAT, CALM }
-
-private class EmojiSpec(val tiltDeg: Float, val tiltMs: Int, val bounceDp: Float, val bounceMs: Int)
-
-private fun emojiSpecOf(m: EmojiMotion): EmojiSpec = when (m) {
-    EmojiMotion.LAUGH -> EmojiSpec(tiltDeg = 10f, tiltMs = 150, bounceDp = 4f, bounceMs = 150)
-    EmojiMotion.CRY -> EmojiSpec(tiltDeg = 6f, tiltMs = 900, bounceDp = 2f, bounceMs = 1200)
-    EmojiMotion.SURPRISE -> EmojiSpec(tiltDeg = 0f, tiltMs = 500, bounceDp = 10f, bounceMs = 450)
-    EmojiMotion.ANGRY -> EmojiSpec(tiltDeg = 9f, tiltMs = 80, bounceDp = 0f, bounceMs = 80)
-    EmojiMotion.CAT -> EmojiSpec(tiltDeg = 4f, tiltMs = 1000, bounceDp = 6f, bounceMs = 900)
-    EmojiMotion.HEART, EmojiMotion.CALM -> EmojiSpec(tiltDeg = 0f, tiltMs = 800, bounceDp = 2f, bounceMs = 1400)
-}
-
-private val emojiMotionTable: Map<String, EmojiMotion> = buildMap {
-    listOf("😂", "🤣", "😆", "😄", "😁", "😹").forEach { put(it, EmojiMotion.LAUGH) }
-    listOf("😢", "😭", "🥲", "😿", "😥").forEach { put(it, EmojiMotion.CRY) }
-    listOf("❤", "❤️", "💕", "💖", "💗", "💓", "😍", "🥰", "😘").forEach { put(it, EmojiMotion.HEART) }
-    listOf("😮", "😲", "😱", "🙀", "😳").forEach { put(it, EmojiMotion.SURPRISE) }
-    listOf("😡", "😠", "🤬").forEach { put(it, EmojiMotion.ANGRY) }
-    listOf("🐱", "🐈", "😺", "😸", "😻", "😽").forEach { put(it, EmojiMotion.CAT) }
-}
-
-/** The motion for the first emoji of the message. */
-fun emojiMotionOf(body: String): EmojiMotion {
-    val t = body.trim()
-    if (t.isEmpty()) return EmojiMotion.CALM
-    val cpLen = Character.charCount(t.codePointAt(0))
-    var key = t.substring(0, cpLen)
-    if (t.length > cpLen && t[cpLen] == '\uFE0F') key += "\uFE0F"
-    return emojiMotionTable[key] ?: emojiMotionTable[key.removeSuffix("\uFE0F")] ?: EmojiMotion.CALM
-}
-
-/**
- * The animation file for a message that is one emoji alone, e.g. "emoji/1f602.json" or "emoji/2764_fe0f.json".
- * Returns null when there is no animation for it.
- */
-private fun emojiAssetFor(context: Context, body: String): String? {
-    val t = body.trim()
-    if (t.isEmpty()) return null
-    val codes = t.codePoints().toArray()
-    val core = codes.filter { it != 0xFE0F }
-    if (core.size != 1) return null
-    val withSelector = codes.joinToString("_") { Integer.toHexString(it) }
-    val plain = core.joinToString("_") { Integer.toHexString(it) }
-    val files = context.assets.list("emoji")?.toSet().orEmpty()
-    for (name in listOf(withSelector, plain)) {
-        if (files.contains("$name.json")) return "emoji/$name.json"
-    }
-    return null
-}
-
-/** Plays a Lottie animation (from the app's assets) inside a WebView with lottie-web. No extra library needed. */
-@Composable
-private fun EmojiAnimation(assetPath: String, scale: Float, fallback: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val json = remember(assetPath) { context.assets.open(assetPath).bufferedReader().use { it.readText() } }
-    var ready by remember(assetPath) { mutableStateOf(false) }
-    Box(modifier = Modifier.size((48f * scale).dp), contentAlignment = Alignment.Center) {
-        if (!ready) fallback()
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    settings.javaScriptEnabled = true
-                    webViewClient = object : android.webkit.WebViewClient() {
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            ready = true
-                        }
-                    }
-                    loadDataWithBaseURL("file:///android_asset/", emojiPage(json), "text/html", "utf-8", null)
-                }
-            },
-            update = { }
-        )
-    }
-}
-
-private fun emojiPage(json: String): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}#a{width:100vw;height:100vh}</style></head><body><div id="a"></div><script src="lottie.min.js"></script><script>lottie.loadAnimation({container:document.getElementById('a'),renderer:'svg',loop:true,autoplay:true,animationData:$json});</script></body></html>"""
-
-/** Animated emoji on messages. Off for now; set to true to bring them back. */
-private const val EMOJI_ANIMATION_ENABLED = false

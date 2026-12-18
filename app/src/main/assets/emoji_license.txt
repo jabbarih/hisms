@@ -1,5 +1,0 @@
-Animated emoji: Noto Animated Emoji by Google, licensed under CC BY 4.0.
-Source: https://googlefonts.github.io/noto-emoji-animation/
-Lottie files were taken from https://github.com/rbozan/animated-emojis-rs (MIT).
-Noto Emoji Animation files also taken from https://github.com/quarrel/noto-emoji-dotlottie (MIT for its code; animations are Noto, CC BY 4.0).
-lottie.min.js: lottie-web by Airbnb (Bodymovin), MIT License, https://github.com/airbnb/lottie-web
