@@ -1,5 +1,11 @@
 package com.hisms.app
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawCircle
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.shape.CircleShape
@@ -523,7 +529,45 @@ private fun AppContent(
         if (!permissionsGranted) {
             SetupScreen(onGrant = { permissionLauncher.launch(allPermissions()) })
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
+            val touchHaptic = LocalHapticFeedback.current
+            // a soft ring that spreads from every touch point and fades
+            var ripplePos by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+            val rippleP = remember { androidx.compose.animation.core.Animatable(1f) }
+            val rippleScope = rememberCoroutineScope()
+            val rippleColor = MaterialTheme.colorScheme.primary
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // a soft tick on every touch; it does not take the touch away from anything underneath
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val down = event.changes.firstOrNull { it.changedToDown() }
+                                if (down != null) {
+                                    touchHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    ripplePos = down.position
+                                    rippleScope.launch {
+                                        rippleP.snapTo(0f)
+                                        rippleP.animateTo(1f, androidx.compose.animation.core.tween(380))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        val pos = ripplePos
+                        val p = rippleP.value
+                        if (pos != null && p < 1f) {
+                            drawCircle(
+                                color = rippleColor.copy(alpha = 0.22f * (1f - p)),
+                                radius = 90.dp.toPx() * p + 8.dp.toPx(),
+                                center = pos
+                            )
+                        }
+                    }
+            ) {
                 if (!isDefaultApp && !bannerDismissed) {
 
                 }

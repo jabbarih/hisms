@@ -244,6 +244,16 @@ fun ThreadScreen(
         }
     }
     var showDownBubble by remember { mutableStateOf(false) }
+    // the down button appears at once and stays for a moment after the condition ends, so it does not flicker
+    var showDownLatched by remember { mutableStateOf(false) }
+    LaunchedEffect(!atBottomNow && !movingDown) {
+        if (!atBottomNow && !movingDown) {
+            showDownLatched = true
+        } else {
+            kotlinx.coroutines.delay(900L)
+            showDownLatched = false
+        }
+    }
     // true while the list moves toward the newest message (the bottom); the list is reversed, so the index goes down
     var movingDown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -331,7 +341,6 @@ fun ThreadScreen(
         if (listState.isScrollInProgress) {
             floatingVisible = true
         } else {
-            kotlinx.coroutines.delay(1200L)
             floatingVisible = false
         }
     }
@@ -610,7 +619,7 @@ fun ThreadScreen(
                     expandAndFocus = false
                 }
             }
-            AnimatedVisibility(visible = !atBottomNow && !movingDown, enter = easyEnter, exit = easyExit) {
+            AnimatedVisibility(visible = showDownLatched, enter = easyEnter, exit = easyExit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

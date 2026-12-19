@@ -288,6 +288,7 @@ fun InboxScreen(
     }
     val showField = false
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
         if (selected.isEmpty()) {
             AnimatedVisibility(visible = false) {
@@ -685,6 +686,10 @@ fun InboxScreen(
                     }
                 }
             }
+        }
+    }
+        if (snowSeason()) {
+            SnowLayer(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(170.dp))
         }
     }
 }

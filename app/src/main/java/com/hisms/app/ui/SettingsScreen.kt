@@ -154,6 +154,16 @@ fun SettingsScreen(
                 val remoteCtxMain = LocalContext.current
                 val defCtx = LocalContext.current
                 var defaultNow by remember { mutableStateOf(android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName) }
+                val defLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+                androidx.compose.runtime.DisposableEffect(defLifecycle) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            defaultNow = android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName
+                        }
+                    }
+                    defLifecycle.addObserver(observer)
+                    onDispose { defLifecycle.removeObserver(observer) }
+                }
                 val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                     defaultNow = android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName
                 }

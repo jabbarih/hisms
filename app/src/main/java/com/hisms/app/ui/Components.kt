@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
+import androidx.compose.ui.graphics.drawscope.drawCircle
 import androidx.compose.ui.graphics.SolidColor
 import android.content.Context
 import androidx.compose.ui.viewinterop.AndroidView
@@ -656,6 +657,42 @@ fun SwipeableRow(
                 }
         ) {
             content()
+        }
+    }
+}
+
+/** Snow is shown from 15 December until 3 January (two days after the new year). */
+fun snowSeason(): Boolean {
+    val c = java.util.Calendar.getInstance()
+    val month = c.get(java.util.Calendar.MONTH)
+    val day = c.get(java.util.Calendar.DAY_OF_MONTH)
+    return (month == java.util.Calendar.DECEMBER && day >= 15) || (month == java.util.Calendar.JANUARY && day <= 3)
+}
+
+/** Falling snow, drawn over a header. It does not take touches. */
+@Composable
+fun SnowLayer(modifier: Modifier = Modifier) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "snow").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "snowT"
+    )
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        for (i in 0 until 36) {
+            val seed = (i * 0.6180339887).toDouble()
+            val speed = 0.6 + (i % 7) * 0.08
+            val x = ((seed * 997.0 + t.value * (0.3 + (i % 5) * 0.1)) % 1.0).toFloat() * w
+            val y = (((t.value * speed) + i * 0.137) % 1.0).toFloat() * h
+            drawCircle(
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f),
+                radius = (1.5f + (i % 4)).dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(x, y)
+            )
         }
     }
 }
