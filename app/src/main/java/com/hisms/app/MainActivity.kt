@@ -1,5 +1,6 @@
 package com.hisms.app
 
+import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.shape.CircleShape
 import com.hisms.app.ui.wallpaperNames
@@ -960,6 +961,15 @@ private fun AppContent(
                                 archivedIds = settings.archivedThreads()
                                 selectedConvs = emptySet()
                             },
+                            onUnread = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        conversations.filter { it.threadId in selectedConvs }.forEach { repo.markThreadUnread(it.threadId) }
+                                    }
+                                    refreshTick++
+                                    selectedConvs = emptySet()
+                                }
+                            },
                             onBlock = {
                                 conversations
                                     .filter { it.threadId in selectedConvs }
@@ -1088,6 +1098,7 @@ private fun SelectionBar(
     pinned: Boolean = false,
     onPin: () -> Unit,
     onArchive: () -> Unit,
+    onUnread: () -> Unit,
     onBlock: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -1114,6 +1125,7 @@ private fun SelectionBar(
                 }
             }
             IconButton(onClick = onArchive) { Icon(Icons.Filled.Archive, contentDescription = "بایگانی") }
+            IconButton(onClick = onUnread) { Icon(Icons.Filled.MarkEmailUnread, contentDescription = "خوانده‌نشده") }
             IconButton(onClick = onBlock) { Icon(Icons.Filled.Block, contentDescription = "مسدود کردن") }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Filled.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)

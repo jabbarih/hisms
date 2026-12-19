@@ -91,7 +91,7 @@ object RemoteServer {
     fun start(context: Context) {
         if (running) return
         appContext = context.applicationContext
-        val socket = RemoteTls.serverSocket(context, PORT, localIp())
+        val socket = java.net.ServerSocket(PORT, 50, localIp()?.let { java.net.InetAddress.getByName(it) })
         server = socket
         pairingCode = newCode()
         running = true

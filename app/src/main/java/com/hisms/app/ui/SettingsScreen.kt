@@ -153,8 +153,11 @@ fun SettingsScreen(
             "main" -> {
                 val remoteCtxMain = LocalContext.current
                 val defCtx = LocalContext.current
-                val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
-                if (android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) != defCtx.packageName) {
+                var defaultNow by remember { mutableStateOf(android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName) }
+                val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                    defaultNow = android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName
+                }
+                if (!defaultNow) {
                     SettingsCard {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

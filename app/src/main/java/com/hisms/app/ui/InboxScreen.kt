@@ -482,20 +482,55 @@ fun InboxScreen(
                 if (otps.isEmpty()) {
                     EmptyState("کدی پیدا نشد")
                 } else {
+                    val otpKeys = chipFiltersNow.map { "std:${it.name}" } + customCategories.map { "cus:${it.id}" }
+                    val otpDrag = remember { floatArrayOf(0f) }
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp)
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(otpKeys, filter, customFilter, categorySwipe) {
+                                if (categorySwipe) detectHorizontalDragGestures(
+                                    onDragStart = { otpDrag[0] = 0f },
+                                    onHorizontalDrag = { change, amount ->
+                                        change.consume()
+                                        otpDrag[0] += amount
+                                    },
+                                    onDragEnd = {
+                                        val cur = if (customFilter != null) "cus:$customFilter" else "std:${filter.name}"
+                                        val idx = otpKeys.indexOf(cur)
+                                        val target = when {
+                                            otpDrag[0] < -120f -> idx - 1
+                                            otpDrag[0] > 120f -> idx + 1
+                                            else -> idx
+                                        }
+                                        if (idx >= 0 && target in otpKeys.indices && target != idx) {
+                                            val key = otpKeys[target]
+                                            if (key.startsWith("std:")) {
+                                                filter = InboxFilter.valueOf(key.removePrefix("std:"))
+                                                customFilter = null
+                                            } else {
+                                                customFilter = key.removePrefix("cus:")
+                                                filter = InboxFilter.ALL
+                                            }
+                                        }
+                                        otpDrag[0] = 0f
+                                    }
+                                )
+                            }
                     ) {
                         items(otps, key = { it.first.id }) { (msg, code) ->
-                            OtpCard(
-                                title = contactName(contacts, msg.address),
-                                code = code,
-                                body = msg.body,
-                                timestamp = msg.timestamp,
-                                isNew = msg.isIncoming && !msg.isRead,
-                                onCopy = { onCopyCode(code) },
-                                onShare = { onShareCode(code) }
-                            )
+                            Box(modifier = Modifier.clickable { onOpenMessage(msg.threadId, msg.id, "") }) {
+                                OtpCard(
+                                    title = contactName(contacts, msg.address),
+                                    code = code,
+                                    body = msg.body,
+                                    timestamp = msg.timestamp,
+                                    isNew = msg.isIncoming && !msg.isRead,
+                                    onCopy = { onCopyCode(code) },
+                                    onShare = { onShareCode(code) }
+                                )
+                            }
                         }
                     }
                 }
@@ -762,7 +797,7 @@ private fun RemoteControlDialog(onDismiss: () -> Unit) {
                 }
                 if (RemoteServer.running) {
                     Spacer(Modifier.height(8.dp))
-                    Text("نشانی: https://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
+                    Text("نشانی: http://${RemoteServer.localIp() ?: "نامشخص"}:${RemoteServer.PORT}")
                     Text("کد جفت‌سازی: ${RemoteServer.pairingCode}")
                     val connectedIp = RemoteServer.connectedIp
                     if (connectedIp != null) Text("متصل: $connectedIp")

@@ -250,8 +250,12 @@ fun ThreadScreen(
         var lastPos = Long.MIN_VALUE
         snapshotFlow { listState.firstVisibleItemIndex.toLong() * 100000L - listState.firstVisibleItemScrollOffset.toLong() }
             .collect { pos ->
-                if (lastPos != Long.MIN_VALUE && pos != lastPos) movingDown = pos < lastPos
-                lastPos = pos
+                if (lastPos == Long.MIN_VALUE) {
+                    lastPos = pos
+                } else if (Math.abs(pos - lastPos) > 40L) {
+                    movingDown = pos < lastPos
+                    lastPos = pos
+                }
             }
     }
     val newestId = ordered.firstOrNull()?.id

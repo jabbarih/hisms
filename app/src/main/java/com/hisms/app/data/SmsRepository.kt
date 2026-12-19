@@ -97,6 +97,20 @@ class SmsRepository(private val context: Context) {
         )
     }
 
+    /** Marks the incoming messages of a thread as unread again. */
+    fun markThreadUnread(threadId: Long) {
+        val values = ContentValues().apply {
+            put(Telephony.Sms.READ, 0)
+        }
+        context.contentResolver.update(
+            Telephony.Sms.CONTENT_URI,
+            values,
+            "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.TYPE} = ?",
+            arrayOf(threadId.toString(), Telephony.Sms.MESSAGE_TYPE_INBOX.toString())
+        )
+        RemoteServer.notifyChanged()
+    }
+
     fun deleteMessages(ids: Set<Long>) {
         ids.forEach { id ->
             context.contentResolver.delete(
