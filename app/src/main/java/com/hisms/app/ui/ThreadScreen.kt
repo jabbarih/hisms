@@ -244,6 +244,8 @@ fun ThreadScreen(
         }
     }
     var showDownBubble by remember { mutableStateOf(false) }
+    // true while the list moves toward the newest message (the bottom); the list is reversed, so the index goes down
+    var movingDown by remember { mutableStateOf(false) }
     // the down button appears at once and stays for a moment after the condition ends, so it does not flicker
     var showDownLatched by remember { mutableStateOf(false) }
     LaunchedEffect(!atBottomNow && !movingDown) {
@@ -254,8 +256,6 @@ fun ThreadScreen(
             showDownLatched = false
         }
     }
-    // true while the list moves toward the newest message (the bottom); the list is reversed, so the index goes down
-    var movingDown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         var lastPos = Long.MIN_VALUE
         snapshotFlow { listState.firstVisibleItemIndex.toLong() * 100000L - listState.firstVisibleItemScrollOffset.toLong() }

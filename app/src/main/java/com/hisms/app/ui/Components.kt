@@ -1,7 +1,6 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.hisms.app.ui
 
-import androidx.compose.ui.graphics.drawscope.drawCircle
 import androidx.compose.ui.graphics.SolidColor
 import android.content.Context
 import androidx.compose.ui.viewinterop.AndroidView
