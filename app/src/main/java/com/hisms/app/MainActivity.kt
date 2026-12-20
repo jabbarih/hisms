@@ -1034,7 +1034,7 @@ private fun AppContent(
                         ) {
                             androidx.compose.material3.SmallFloatingActionButton(
                                 onClick = { route = Route.Search },
-                                containerColor = MaterialTheme.colorScheme.surface,
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
                                 contentColor = MaterialTheme.colorScheme.onSurface,
                                 shape = CircleShape
                             ) {

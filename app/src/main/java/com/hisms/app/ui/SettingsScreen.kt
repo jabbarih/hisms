@@ -1,5 +1,6 @@
 package com.hisms.app.ui
 
+import androidx.compose.material3.AlertDialog
 import kotlin.math.roundToInt
 import androidx.compose.foundation.horizontalScroll
 import com.hisms.app.data.phoneKey
@@ -151,7 +152,6 @@ fun SettingsScreen(
     ) {
         when (page) {
             "main" -> {
-                val remoteCtxMain = LocalContext.current
                 val defCtx = LocalContext.current
                 var defaultNow by remember { mutableStateOf(android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName) }
                 val defLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
@@ -167,7 +167,7 @@ fun SettingsScreen(
                 val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                     defaultNow = android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName
                 }
-                if (!defaultNow) {
+                if (android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) != defCtx.packageName) {
                     SettingsCard {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -213,9 +213,10 @@ fun SettingsScreen(
                     NavRow(Icons.AutoMirrored.Filled.Send, messagesColor, "پیام‌ها", "گزارش تحویل") { page = "messages" }
                     RowDivider()
                     NavRow(Icons.Filled.Menu, appearanceColor, "دسته‌بندی‌ها", "ترتیب و نمایش دسته‌ها") { page = "categories" }
-                    NavRow(Icons.Filled.Lock, privacyColor, "حریم خصوصی", "مسدودها، صفحه‌ی قفل، کنترل از کامپیوتر") { page = "privacy" }
+                    NavRow(Icons.Filled.Lock, privacyColor, "حریم خصوصی", "مسدودها، صفحه‌ی قفل") { page = "privacy" }
                     NavRow(Icons.Filled.Edit, messagesColor, "جملات آماده", "پیام‌های کوتاه برای ارسال سریع") { page = "phrases" }
                     NavRow(Icons.Filled.Check, privacyColor, "مجوزها", "دسترسی‌های لازم برای برنامه") { page = "permissions" }
+    NavRow(Icons.Filled.Star, privacyColor, "ابزارها", "شماره‌ها و ابزارهای مفید") { page = "tools" }
                     RowDivider()
                     NavRow(Icons.Filled.Save, backupColor, "پشتیبان‌گیری", "ذخیره و بازیابی پیام‌ها") { page = "backup" }
                     RowDivider()
@@ -885,6 +886,62 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            "tools" -> {
+    PageHeader("ابزارها") { page = "main" }
+    SectionLabel("مخاطبین")
+    SettingsCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                "هر برنامه (مثل واتس‌اپ یا Google Contacts) مخاطبین خودش را هم دارد. اگر حساب گوگل روی گوشی همگام‌سازی می‌شود، شماره‌ی قدیمی ممکن است دوباره برگردد یا مخاطب تکراری بسازد. قبل از اجرا، مطمئن شو مخاطبین در حساب گوگل پشتیبان دارند.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+                val normCtx = LocalContext.current
+                var normConfirm by remember { mutableStateOf(false) }
+                var normStatus by remember { mutableStateOf<String?>(null) }
+                val normPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) normConfirm = true else normStatus = "اجازه‌ی مخاطبین داده نشد"
+                }
+                SettingsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text("شماره‌های مخاطبین", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "شماره‌های ایرانی دفترچه‌ی گوشی به شکل ۰۹۱… یکدست می‌شوند. قبل از تغییر، نسخه‌ی پشتیبان ساخته می‌شود.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        normStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = {
+                            if (androidx.core.content.ContextCompat.checkSelfPermission(normCtx, android.Manifest.permission.WRITE_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                normConfirm = true
+                            } else {
+                                normPermLauncher.launch(android.Manifest.permission.WRITE_CONTACTS)
+                            }
+                        }) { Text("مرتب کردن شماره‌ها") }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                if (normConfirm) {
+                    AlertDialog(
+                        onDismissRequest = { normConfirm = false },
+                        title = { Text("مرتب کردن شماره‌ها؟") },
+                        text = { Text("شماره‌ها در دفترچه‌ی گوشی تغییر می‌کنند. نسخه‌ی پشتیبان در برنامه ذخیره می‌شود.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                normConfirm = false
+                                normStatus = com.hisms.app.data.ContactNormalizer.run(normCtx)
+                            }) { Text("بله") }
+                        },
+                        dismissButton = { TextButton(onClick = { normConfirm = false }) { Text("نه") } }
+                    )
+                }
+                val remoteCtxMain = LocalContext.current
+}
 
             "privacy" -> {
                 PageHeader("حریم خصوصی") { page = "main" }

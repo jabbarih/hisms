@@ -243,6 +243,11 @@ fun InboxScreen(
     }
 
     var customFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    // the back button from a category goes back to "all"
+    BackHandler(enabled = filter != InboxFilter.ALL || customFilter != null) {
+        filter = InboxFilter.ALL
+        customFilter = null
+    }
     val materialNow = LocalMaterialMode.current
     val bgColorNow = MaterialTheme.colorScheme.background
     val chipFiltersNow = chipOrderState.mapNotNull { n -> InboxFilter.values().firstOrNull { it.name == n.toString() } }.filter { it != InboxFilter.ARCHIVED }
