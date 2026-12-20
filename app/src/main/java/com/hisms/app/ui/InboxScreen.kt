@@ -320,13 +320,6 @@ fun InboxScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = {
-                    // Selects everything visible, or clears the selection if everything is already selected.
-                    val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selected }
-                    onSelectedChange(if (allSelected) emptySet() else visibleIds)
-                }) {
-                    Icon(Icons.Filled.SelectAll, contentDescription = "انتخاب همه")
-                }
             }
         }
         Spacer(Modifier.height(10.dp))

@@ -167,7 +167,7 @@ fun SettingsScreen(
                 val defRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                     defaultNow = android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) == defCtx.packageName
                 }
-                if (android.provider.Telephony.Sms.getDefaultSmsPackage(defCtx) != defCtx.packageName) {
+                if (!isDefault) {
                     SettingsCard {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
